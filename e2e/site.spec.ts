@@ -243,7 +243,7 @@ test("soundboard rejects non-audio files with inline feedback", async ({ page })
 test("the theme picker switches themes", async ({ page }) => {
 	await page.goto("/docs");
 	await waitForHydration(page);
-	await page.getByRole("button", { name: "Theme" }).first().click();
+	await page.getByRole("combobox", { name: "Colour theme" }).first().click();
 	await page.getByRole("option", { name: "Ocean" }).click();
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "ocean");
 });
@@ -251,14 +251,14 @@ test("the theme picker switches themes", async ({ page }) => {
 test("the home theme swatches retheme the site in place of the navbar picker", async ({ page }) => {
 	await page.goto("/");
 	await waitForHydration(page);
-	await expect(page.getByRole("button", { name: "Theme" })).toHaveCount(0);
+	await expect(page.getByRole("combobox", { name: "Colour theme" })).toHaveCount(0);
 	const rose = page.getByRole("button", { name: "Rose" });
 	await rose.click();
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "rose");
 	await expect(rose).toHaveAttribute("aria-pressed", "true");
 	await page.goto("/docs");
 	await expect(page.locator("html")).toHaveAttribute("data-theme", "rose");
-	await expect(page.getByRole("button", { name: "Theme" }).first()).toContainText("Rose");
+	await expect(page.getByRole("combobox", { name: "Colour theme" }).first()).toContainText("Rose");
 });
 
 /** Shared CI runners draw without a GPU, so they get a floor that still catches a re-render storm. */

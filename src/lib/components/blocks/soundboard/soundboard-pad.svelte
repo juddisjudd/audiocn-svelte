@@ -53,7 +53,6 @@
 	} from "#lib/components/ui/sound-pad/index.js";
 	import { useSound } from "#lib/hooks/use-sound.svelte.js";
 
-	// eslint-disable-next-line svelte/no-unused-props -- onChange hands the whole sound back
 	let { sound, bus, onChange, onRemove }: SoundboardPadProps = $props();
 
 	const mode = $derived(sound.mode ?? "one-shot");

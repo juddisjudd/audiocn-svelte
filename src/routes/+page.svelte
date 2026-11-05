@@ -58,7 +58,7 @@
 				<a
 					href={siteConfig.upstream.url}
 					target="_blank"
-					rel="noopener noreferrer"
+					rel="external noopener noreferrer"
 					class="text-foreground underline underline-offset-4">{siteConfig.upstream.name}</a
 				>, the React audio components by fortysevenfx and orcdev ({siteConfig.upstream.license}).
 			</p>

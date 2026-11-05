@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import type { ResolvedPathname } from "$app/types";
 	import ArrowUpRightIcon from "phosphor-svelte/lib/ArrowUpRightIcon";
 	import { cn } from "#lib/utils.js";
 
@@ -7,7 +8,7 @@
 		/** The name on the card, like the tape label on a console channel. */
 		label: string;
 		/** The docs page the label links to. */
-		href: string;
+		href: ResolvedPathname;
 		class?: string;
 		children?: Snippet;
 	}

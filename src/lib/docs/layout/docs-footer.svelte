@@ -7,7 +7,7 @@
 	<div class="footer-wrap">
 		<p>
 			audiocn-<span class="svelte">svelte</span> is a Svelte port of
-			<a href={siteConfig.upstream.url} target="_blank" rel="noopener noreferrer"
+			<a href={siteConfig.upstream.url} target="_blank" rel="external noopener noreferrer"
 				>{siteConfig.upstream.name}</a
 			>
 			by fortysevenfx and orcdev, used under the {siteConfig.upstream.license} licence.
@@ -15,7 +15,9 @@
 		<nav aria-label="Secondary">
 			<a href={withBase("/docs")}>Docs</a>
 			<a href={withBase("/llms.txt")}>llms.txt</a>
-			<a href={siteConfig.upstream.site} target="_blank" rel="noopener noreferrer">audiocn.dev</a>
+			<a href={siteConfig.upstream.site} target="_blank" rel="external noopener noreferrer"
+				>audiocn.dev</a
+			>
 			<a href="https://svocs.dev" target="_blank" rel="noopener noreferrer">Built with svocs</a>
 		</nav>
 	</div>

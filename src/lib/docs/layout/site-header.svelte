@@ -45,7 +45,7 @@
 				<a
 					href={siteConfig.githubUrl}
 					target="_blank"
-					rel="noopener noreferrer"
+					rel="external noopener noreferrer"
 					aria-label="GitHub"
 					class={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
 				>

@@ -14,7 +14,7 @@
 			<a
 				href={siteConfig.upstream.url}
 				target="_blank"
-				rel="noopener noreferrer"
+				rel="external noopener noreferrer"
 				class="text-foreground underline underline-offset-4">{siteConfig.upstream.name}</a
 			>
 			by fortysevenfx and orcdev, used under the {siteConfig.upstream.license} licence.
@@ -22,8 +22,11 @@
 		<nav aria-label="Secondary" class="flex flex-wrap items-center gap-4 text-sm">
 			<a class={LINK} href={withBase("/docs")}>Docs</a>
 			<a class={LINK} href={withBase("/llms.txt")}>llms.txt</a>
-			<a class={LINK} href={siteConfig.upstream.site} target="_blank" rel="noopener noreferrer"
-				>audiocn.dev</a
+			<a
+				class={LINK}
+				href={siteConfig.upstream.site}
+				target="_blank"
+				rel="external noopener noreferrer">audiocn.dev</a
 			>
 		</nav>
 	</div>

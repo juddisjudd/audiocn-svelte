@@ -21,7 +21,13 @@
 			/>
 			<ThemeToggle />
 			{#if REPO_URL}
-				<a class="repo" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub">
+				<a
+					class="repo"
+					href={REPO_URL}
+					target="_blank"
+					rel="external noreferrer"
+					aria-label="GitHub"
+				>
 					<GithubLogoIcon />
 				</a>
 			{/if}
