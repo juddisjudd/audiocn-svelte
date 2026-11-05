@@ -14,8 +14,8 @@
 			"name": "core",
 			"type": "registry:lib",
 			"title": "Audio core",
-			"description": "Decibel maths, meter ballistics, zones, fader tapers, band resampling, bar level smoothing, wave line shapes, time formatting, the shared frame loop, frame emitters, shared types and the audio theme tokens. Every audiocn component depends on it.",
-			"registryDependencies": [],
+			"description": "Decibel maths, meter ballistics, zones, fader tapers, band resampling, bar level smoothing, wave line shapes, time formatting, the shared frame loop, frame emitters, synthesised click sounds, shared types and the audio theme tokens. Every audiocn component depends on it.",
+			"registryDependencies": ["local:use-audio-context"],
 			"files": [
 				{
 					"path": "./src/lib/audio/ballistics.ts",
@@ -31,6 +31,11 @@
 					"path": "./src/lib/audio/bar-levels.ts",
 					"type": "registry:lib",
 					"target": "audio/bar-levels.ts"
+				},
+				{
+					"path": "./src/lib/audio/click.ts",
+					"type": "registry:lib",
+					"target": "audio/click.ts"
 				},
 				{
 					"path": "./src/lib/audio/decibels.ts",
@@ -180,6 +185,20 @@
 			"files": [
 				{
 					"path": "./src/lib/hooks/use-clip-hold.svelte.ts",
+					"type": "registry:hook"
+				}
+			]
+		},
+		{
+			"name": "use-tap-tempo",
+			"type": "registry:hook",
+			"title": "useTapTempo",
+			"description": "Tap tempo with a rolling average and idle reset.",
+			"dependencies": ["runed"],
+			"registryDependencies": ["local:core"],
+			"files": [
+				{
+					"path": "./src/lib/hooks/use-tap-tempo.svelte.ts",
 					"type": "registry:hook"
 				}
 			]
@@ -525,6 +544,69 @@
 			]
 		},
 		{
+			"name": "lcd-meter",
+			"type": "registry:ui",
+			"title": "LCD Meter",
+			"description": "A recorder-style level meter on an LCD Display's screen: block segments in the display's ink that light whole, a held peak segment, per-channel dB readouts, a printed scale with a bracket over the clip zone and a CLIP flag, in light and dark.",
+			"dependencies": ["tailwind-variants"],
+			"registryDependencies": [
+				"local:core",
+				"local:db-scale",
+				"local:lcd-display",
+				"local:level-meter"
+			],
+			"files": [
+				{
+					"path": "./src/lib/components/ui/lcd-meter/index.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-bar.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-channel.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-clip.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-hold.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-label.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-rows.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-scale.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-track.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-utils.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter-value.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-meter/lcd-meter.svelte",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
 			"name": "bar-visualizer",
 			"type": "registry:ui",
 			"title": "Bar Visualizer",
@@ -756,6 +838,36 @@
 			]
 		},
 		{
+			"name": "tempo-control",
+			"type": "registry:ui",
+			"title": "Tempo Control",
+			"description": "An editable BPM input with tap tempo, keyboard stepping and a rolling average.",
+			"dependencies": ["bits-ui", "tailwind-variants"],
+			"registryDependencies": ["local:core", "local:use-audio-config", "local:use-tap-tempo"],
+			"files": [
+				{
+					"path": "./src/lib/components/ui/tempo-control/index.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/tempo-control/tempo-control-input.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/tempo-control/tempo-control-tap.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/tempo-control/tempo-control-utils.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/tempo-control/tempo-control.svelte",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
 			"name": "knob",
 			"type": "registry:ui",
 			"title": "Knob",
@@ -777,6 +889,10 @@
 				},
 				{
 					"path": "./src/lib/components/ui/knob/knob-dial.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/knob/knob-dial-provider.svelte",
 					"type": "registry:ui"
 				},
 				{
@@ -813,6 +929,68 @@
 				},
 				{
 					"path": "./src/lib/components/ui/knob/knob.svelte",
+					"type": "registry:ui"
+				}
+			]
+		},
+		{
+			"name": "lcd-display",
+			"type": "registry:ui",
+			"title": "LCD Display",
+			"description": "A dot-matrix screen in a bezel, backlit in the light theme and glowing in the dark one: rows of dim labels and bright values in the theme colour or amber, green, cyan or red, dotted separators, a blinking status pixel and dropdown values built on bits-ui's Select.",
+			"dependencies": ["bits-ui", "tailwind-variants"],
+			"registryDependencies": [],
+			"files": [
+				{
+					"path": "./src/lib/components/ui/lcd-display/index.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-label.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-row.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-screen.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-select-content.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-select-item.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-select-trigger.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-select.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-separator.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-status.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-utils.ts",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display-value.svelte",
+					"type": "registry:ui"
+				},
+				{
+					"path": "./src/lib/components/ui/lcd-display/lcd-display.svelte",
 					"type": "registry:ui"
 				}
 			]

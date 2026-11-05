@@ -1,24 +1,40 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
+import { tick } from "svelte";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { createClickSound } from "#lib/audio/click.js";
+import { createFakeAudioContext } from "#test/fake-audio.js";
 import { Knob, parseKnobValue } from "./index.js";
+import KnobClickHarness from "./knob-click.test.svelte";
+import DialHarness from "./knob-dial-provider.test.svelte";
 import KnobHarness from "./knob.test.svelte";
 import PanControlKnob from "./pan-control-knob.test.svelte";
 
 /** The shared AudioContext the knob clicks through, null like on the server. */
-const audio = vi.hoisted(() => ({ context: null as unknown }));
+const audio = vi.hoisted(() => {
+	const shared = {
+		context: null as AudioContext | null,
+		getSharedAudioContext: vi.fn((): AudioContext | null => shared.context),
+	};
+	return shared;
+});
 
 vi.mock("#lib/hooks/use-audio-context.svelte.js", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/hooks/use-audio-context.svelte.js")>()),
-	getSharedAudioContext: () => audio.context as AudioContext | null,
+	getSharedAudioContext: audio.getSharedAudioContext,
 }));
 
-/** A fake audio node that chains and cleans up like a real one. */
-const fakeNode = () => ({
-	addEventListener: vi.fn(),
-	connect: (next: unknown) => next,
-	disconnect: vi.fn(),
-});
+/** A clock that only moves forward, 100 ms per read, past every click limit. */
+const clock = { now: 0 };
+const spaceClicksApart = () => {
+	vi.spyOn(performance, "now").mockImplementation(() => {
+		clock.now += 100;
+		return clock.now;
+	});
+	onTestFinished(() => {
+		vi.restoreAllMocks();
+	});
+};
 
 /** The knob's dial, laid out as a 100px square at the page origin. */
 const circularDial = () => {
@@ -235,77 +251,232 @@ describe("Knob", () => {
 	});
 
 	it("clicks on graduations only with clickSound", async () => {
-		const start = vi.fn();
-		const fakeContext = {
-			createBuffer: (_channels: number, length: number) => ({
-				getChannelData: () => new Float32Array(length),
-			}),
-			createBufferSource: () => ({
-				...fakeNode(),
-				buffer: null,
-				playbackRate: { value: 1 },
-				start,
-			}),
-			createGain: () => ({ ...fakeNode(), gain: { value: 1 } }),
-			currentTime: 0,
-			destination: {},
-			sampleRate: 48_000,
-			state: "running",
-		};
-		audio.context = fakeContext;
-		// Far enough apart that no click is held back by the 30 ms limit.
-		let now = 0;
-		vi.spyOn(performance, "now").mockImplementation(() => {
-			now += 100;
-			return now;
-		});
-		try {
-			const { unmount } = render(Knob, { "aria-label": "Quiet", value: 50 });
-			await fireEvent.keyDown(screen.getByRole("slider"), { key: "PageUp" });
-			expect(start).not.toHaveBeenCalled();
-			unmount();
-
-			// Without a scale it clicks every largeStep: 59 is silent, 60 clicks.
-			const { unmount: unmountPlain } = render(Knob, {
-				"aria-label": "Volume",
-				clickSound: true,
-				value: 58,
-			});
-			const plain = screen.getByRole("slider");
-			await fireEvent.keyDown(plain, { key: "ArrowUp" });
-			expect(start).not.toHaveBeenCalled();
-			await fireEvent.keyDown(plain, { key: "ArrowUp" });
-			expect(start).toHaveBeenCalledTimes(1);
-			// Leaving a graduation is silent; reaching the one below clicks.
-			await fireEvent.keyDown(plain, { key: "ArrowDown" });
-			expect(start).toHaveBeenCalledTimes(1);
-			await fireEvent.keyDown(plain, { key: "PageDown" });
-			expect(start).toHaveBeenCalledTimes(2);
-			unmountPlain();
-
-			// With a scale it clicks on the long ticks, every 5 here.
-			render(KnobHarness, {
-				"aria-label": "Volume",
-				clickSound: true,
-				layout: "scale",
-				scaleProps: { majorEvery: 5, ticks: 100 },
-				value: 33,
-			});
-			const dial = screen.getByRole("slider");
-			await fireEvent.keyDown(dial, { key: "ArrowUp" });
-			expect(start).toHaveBeenCalledTimes(2);
-			await fireEvent.keyDown(dial, { key: "ArrowUp" });
-			expect(start).toHaveBeenCalledTimes(3);
-		} finally {
+		const shared = createFakeAudioContext();
+		audio.context = shared.context;
+		onTestFinished(() => {
 			audio.context = null;
-			vi.restoreAllMocks();
+		});
+		spaceClicksApart();
+		const { unmount } = render(Knob, { "aria-label": "Quiet", value: 50 });
+		await fireEvent.keyDown(screen.getByRole("slider"), { key: "PageUp" });
+		expect(shared.sources).toHaveLength(0);
+		unmount();
+
+		// Without a scale it clicks every largeStep: 59 is silent, 60 clicks.
+		const { unmount: unmountPlain } = render(Knob, {
+			"aria-label": "Volume",
+			clickSound: true,
+			value: 58,
+		});
+		const plain = screen.getByRole("slider");
+		await fireEvent.keyDown(plain, { key: "ArrowUp" });
+		expect(shared.sources).toHaveLength(0);
+		await fireEvent.keyDown(plain, { key: "ArrowUp" });
+		expect(shared.sources).toHaveLength(1);
+		// Leaving a graduation is silent; reaching the one below clicks.
+		await fireEvent.keyDown(plain, { key: "ArrowDown" });
+		expect(shared.sources).toHaveLength(1);
+		await fireEvent.keyDown(plain, { key: "PageDown" });
+		expect(shared.sources).toHaveLength(2);
+		unmountPlain();
+
+		// With a scale it clicks on the long ticks, every 5 here.
+		render(KnobHarness, {
+			"aria-label": "Volume",
+			clickSound: true,
+			layout: "scale",
+			scaleProps: { majorEvery: 5, ticks: 100 },
+			value: 33,
+		});
+		const dial = screen.getByRole("slider");
+		await fireEvent.keyDown(dial, { key: "ArrowUp" });
+		expect(shared.sources).toHaveLength(2);
+		await fireEvent.keyDown(dial, { key: "ArrowUp" });
+		expect(shared.sources).toHaveLength(3);
+	});
+
+	it("leaves audio alone until it clicks", async () => {
+		const shared = createFakeAudioContext();
+		audio.context = shared.context;
+		audio.getSharedAudioContext.mockClear();
+		// useAudioContext reaches the real getter, which would build this one.
+		vi.stubGlobal(
+			"AudioContext",
+			class {
+				addEventListener = shared.fake.addEventListener;
+				removeEventListener = shared.fake.removeEventListener;
+				state = "suspended";
+			}
+		);
+		const listen = vi.spyOn(document, "addEventListener");
+		spaceClicksApart();
+		onTestFinished(() => {
+			audio.context = null;
+			vi.unstubAllGlobals();
+		});
+		render(KnobClickHarness, {
+			knobs: [
+				{ label: "Quiet", value: 50 },
+				{ clickSound: true, label: "Volume", value: 59 },
+			],
+		});
+		expect(audio.getSharedAudioContext).not.toHaveBeenCalled();
+		expect(shared.fake.addEventListener).not.toHaveBeenCalled();
+		for (const gesture of ["pointerdown", "keydown", "touchend"]) {
+			// Svelte delegates events through non-passive document listeners; useAudioContext adds passive ones.
+			expect(listen).not.toHaveBeenCalledWith(gesture, expect.anything(), { passive: true });
 		}
+
+		await fireEvent.keyDown(screen.getByRole("slider", { name: "Volume" }), {
+			key: "ArrowUp",
+		});
+		expect(shared.sources).toHaveLength(1);
+		expect(audio.getSharedAudioContext).toHaveBeenCalled();
+	});
+
+	it("clicks through the AudioContextProvider's context", async () => {
+		const provided = createFakeAudioContext();
+		const shared = createFakeAudioContext();
+		audio.context = shared.context;
+		onTestFinished(() => {
+			audio.context = null;
+		});
+		spaceClicksApart();
+		render(KnobClickHarness, {
+			audioContext: provided.context,
+			knobs: [{ clickSound: true, label: "Volume", value: 59 }],
+		});
+		await fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowUp" });
+		expect(provided.sources).toHaveLength(1);
+		expect(provided.sources[0]?.start).toHaveBeenCalledOnce();
+		expect(provided.gains[0]?.connect).toHaveBeenCalledWith(provided.fake.destination);
+		expect(shared.sources).toHaveLength(0);
+	});
+
+	it("plays a custom click sound in place of its own", async () => {
+		const provided = createFakeAudioContext();
+		const thud = createClickSound({ tone: { hz: 460 } });
+		thud.play({ context: provided.context, when: 0 });
+		render(KnobClickHarness, {
+			audioContext: provided.context,
+			knobs: [{ clickSound: thud, label: "Volume", value: 59 }],
+		});
+		await fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowUp" });
+		expect(provided.sources).toHaveLength(2);
+		expect(provided.sources[1]?.buffer).toBe(provided.sources[0]?.buffer);
+	});
+
+	it("clicks at most every 30 ms", async () => {
+		const provided = createFakeAudioContext();
+		const now = vi.spyOn(performance, "now").mockReturnValue(0);
+		onTestFinished(() => {
+			now.mockRestore();
+		});
+		render(KnobClickHarness, {
+			audioContext: provided.context,
+			knobs: [{ clickSound: createClickSound(), label: "Volume", value: 50 }],
+		});
+		const dial = screen.getByRole("slider");
+		await fireEvent.keyDown(dial, { key: "PageUp" });
+		now.mockReturnValue(10);
+		await fireEvent.keyDown(dial, { key: "PageUp" });
+		expect(provided.sources).toHaveLength(1);
+		now.mockReturnValue(40);
+		await fireEvent.keyDown(dial, { key: "PageUp" });
+		expect(provided.sources).toHaveLength(2);
 	});
 
 	it("reads typed values", () => {
 		expect(parseKnobValue("−12 dB")).toBe(-12);
 		expect(parseKnobValue("1.2k")).toBe(1200);
 		expect(parseKnobValue("gain")).toBeNull();
+	});
+
+	it("keeps the knob's drag area on the whole dial under a cap", () => {
+		const { container } = render(KnobHarness, {
+			"aria-label": "Volume",
+			layout: "cap",
+			value: 50,
+		});
+		expect(container.querySelector("[data-slot='knob-hit-area']")).toHaveAttribute("r", "50");
+	});
+});
+
+describe("DialProvider", () => {
+	it("turns the cap and pointer to the angle of any dial", async () => {
+		const { container, rerender } = render(DialHarness, {
+			angle: 90,
+			parts: ["cap", "pointer"],
+		});
+		const part = (slot: string) => container.querySelector(`[data-slot='${slot}']`);
+		const coordinate = (slot: string, name: string) => Number(part(slot)?.getAttribute(name));
+		expect(part("knob-cap-grain")).toHaveAttribute("transform", "rotate(90 50 50)");
+		// At 90 degrees both marks point straight right.
+		expect(coordinate("knob-cap-dot", "cx")).toBeGreaterThan(50);
+		expect(coordinate("knob-cap-dot", "cy")).toBeCloseTo(50);
+		expect(coordinate("knob-pointer", "x2")).toBeGreaterThan(50);
+		expect(coordinate("knob-pointer", "y2")).toBeCloseTo(50);
+		await rerender({ angle: -90 });
+		expect(part("knob-cap-grain")).toHaveAttribute("transform", "rotate(-90 50 50)");
+		expect(coordinate("knob-cap-dot", "cx")).toBeLessThan(50);
+		expect(coordinate("knob-pointer", "x2")).toBeLessThan(50);
+	});
+
+	it("reports the radius of the bezel each cap variant draws", async () => {
+		const onCapRadiusChange = vi.fn();
+		const { container, rerender } = render(DialHarness, {
+			onCapRadiusChange,
+			parts: ["cap"],
+		});
+		const bezelRadius = () =>
+			Number(
+				container.querySelector("[data-slot='knob-cap'] circle[fill$='-bezel)']")?.getAttribute("r")
+			);
+		expect(onCapRadiusChange).toHaveBeenLastCalledWith(bezelRadius());
+		expect(onCapRadiusChange).toHaveBeenLastCalledWith(25.5);
+		await rerender({ parts: ["mini"] });
+		expect(onCapRadiusChange).toHaveBeenLastCalledWith(bezelRadius());
+		expect(onCapRadiusChange).toHaveBeenLastCalledWith(32);
+	});
+
+	it("clears the reported radius when the cap goes away", async () => {
+		const onCapRadiusChange = vi.fn();
+		const { rerender } = render(DialHarness, {
+			onCapRadiusChange,
+			parts: ["cap"],
+		});
+		await rerender({ parts: ["pointer"] });
+		expect(onCapRadiusChange).toHaveBeenCalledTimes(2);
+		expect(onCapRadiusChange).toHaveBeenLastCalledWith(null);
+	});
+
+	it("reports once while the dial turns, whatever its callback", async () => {
+		const report = vi.fn();
+		const { rerender } = render(DialHarness, {
+			angle: 0,
+			onCapRadiusChange: (radius: number | null) => report(radius),
+			parts: ["cap"],
+		});
+		await rerender({
+			angle: 90,
+			onCapRadiusChange: (radius: number | null) => report(radius),
+		});
+		expect(report).toHaveBeenCalledTimes(1);
+	});
+
+	it("lets a dial keep the reported radius in state", async () => {
+		const { container } = render(DialHarness, { hug: true, parts: ["cap"] });
+		await tick();
+		expect(container.querySelector("svg")).toHaveAttribute("data-cap-radius", "25.5");
+	});
+
+	it("refuses a cap or pointer outside any dial", () => {
+		expect(() => render(DialHarness, { bare: true, parts: ["cap"] })).toThrow(
+			"KnobCap must be used inside a dial, like KnobDial."
+		);
+		expect(() => render(DialHarness, { bare: true, parts: ["pointer"] })).toThrow(
+			"KnobPointer must be used inside a dial, like KnobDial."
+		);
 	});
 });
 

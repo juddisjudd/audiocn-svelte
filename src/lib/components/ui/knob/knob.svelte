@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import { tv, type VariantProps } from "tailwind-variants";
 	import type { HTMLAttributes } from "svelte/elements";
+	import type { ClickSound } from "#lib/audio/click.js";
 	import type { AudioSize } from "#lib/hooks/use-audio-config.svelte.js";
 	import { cn, type WithElementRef } from "#lib/utils.js";
 	import type { KnobChangeDetails, KnobDragDirection } from "./knob-utils.js";
@@ -48,11 +49,8 @@
 		scale?: "linear" | "log";
 		/** The wheel adjusts the value while focused. Default false. */
 		allowWheel?: boolean;
-		/**
-		 * Plays a soft click on each graduation: KnobScale's long ticks, or every
-		 * `largeStep` without a scale. Default false.
-		 */
-		clickSound?: boolean;
+		/** A soft click on each graduation (KnobScale's long ticks, or every `largeStep`); a `ClickSound` replaces the tick. Default false. */
+		clickSound?: boolean | ClickSound;
 		format?: (value: number) => string;
 		/** Reads a typed value. Default: the first number, with "k" as thousands. */
 		parse?: (text: string) => number | null;
@@ -67,11 +65,13 @@
 	import { linearTaper, logTaper } from "#lib/audio/taper.js";
 	import type { Taper } from "#lib/audio/types.js";
 	import { useAudioConfig } from "#lib/hooks/use-audio-config.svelte.js";
+	import { useProvidedAudioContext } from "#lib/hooks/use-audio-context.svelte.js";
 	import { setKnob } from "./knob-context.svelte.js";
 	import {
+		CLICK_INTERVAL_MS,
+		clickSoundFor,
 		FINE_FACTOR,
 		parseKnobValue,
-		playClick,
 		reachesDetent,
 		reachesMultiple,
 		roundValue,
@@ -125,10 +125,17 @@
 
 	const taper: Taper = $derived(scale === "log" ? logTaper(min, max) : linearTaper(min, max));
 
+	// The shared context is only created when a click plays, so a silent knob leaves audio alone.
+	const providedContext = useProvidedAudioContext();
+	const sound = $derived(clickSoundFor(clickSound));
+	const playClick = () => {
+		sound?.play({ context: providedContext, minIntervalMs: CLICK_INTERVAL_MS });
+	};
+
 	// Clicks land on KnobScale's long ticks, or every largeStep without one.
 	let detents = $state<readonly number[] | null>(null);
 	const clicksBetween = $derived.by(() => {
-		if (!clickSound) {
+		if (!sound) {
 			return null;
 		}
 		if (detents) {

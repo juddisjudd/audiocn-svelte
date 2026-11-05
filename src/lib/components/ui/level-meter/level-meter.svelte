@@ -256,6 +256,9 @@
 	);
 
 	setLevelMeterContext({
+		get channelCount() {
+			return channelCount;
+		},
 		get declared() {
 			return declared;
 		},
@@ -275,6 +278,9 @@
 		},
 		get variant() {
 			return variant;
+		},
+		get zones() {
+			return zones;
 		},
 	});
 </script>

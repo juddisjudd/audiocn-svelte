@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn-svelte/tailwind.css";
 @import "@fontsource-variable/inter";
+/* The LCD Display's dot-matrix demo face; browsers fetch it only on pages that render it. */
+@import "@fontsource/doto/latin-900.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -96,6 +98,10 @@
 	--channel-mute-foreground: var(--channel-mute);
 	--channel-solo-foreground: var(--channel-solo);
 	--channel-monitor-foreground: var(--channel-monitor);
+}
+
+@theme {
+	--font-doto: "Doto", monospace;
 }
 
 @theme inline {

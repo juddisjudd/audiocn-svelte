@@ -10,13 +10,29 @@ export const fakeParam = (value = 1) => ({
 
 const fakeNode = () => ({ connect: vi.fn(), disconnect: vi.fn() });
 
-/**
- * Just enough of an AudioContext for hooks that build graphs: every node
- * records connect/disconnect, and gains are kept in `gains` for inspection.
- */
+const fakeBuffer = (
+	length: number,
+	sampleRate: number
+): Pick<AudioBuffer, "getChannelData" | "length" | "sampleRate"> => {
+	const samples = new Float32Array(length);
+	return { getChannelData: () => samples, length, sampleRate };
+};
+
+const fakeBufferSource = () => ({
+	...fakeNode(),
+	addEventListener: vi.fn(),
+	buffer: null as ReturnType<typeof fakeBuffer> | null,
+	loop: false,
+	playbackRate: fakeParam(),
+	start: vi.fn(),
+	stop: vi.fn(),
+});
+
+/** Just enough of an AudioContext for graph-building hooks; `gains` and `sources` keep the nodes made. */
 export const createFakeAudioContext = () => {
 	const clock = { now: 0 };
 	const gains: ReturnType<typeof fakeGain>[] = [];
+	const sources: ReturnType<typeof fakeBufferSource>[] = [];
 	const fakeGain = () => ({ ...fakeNode(), gain: fakeParam() });
 	const context = {
 		addEventListener: vi.fn(),
@@ -28,15 +44,14 @@ export const createFakeAudioContext = () => {
 			getFloatTimeDomainData: vi.fn(),
 			smoothingTimeConstant: 0,
 		}),
-		createBufferSource: () => ({
-			...fakeNode(),
-			addEventListener: vi.fn(),
-			buffer: null,
-			loop: false,
-			playbackRate: fakeParam(),
-			start: vi.fn(),
-			stop: vi.fn(),
-		}),
+		createBuffer: vi.fn((_channels: number, length: number, sampleRate: number) =>
+			fakeBuffer(length, sampleRate)
+		),
+		createBufferSource: () => {
+			const source = fakeBufferSource();
+			sources.push(source);
+			return source;
+		},
 		createChannelSplitter: () => fakeNode(),
 		createGain: () => {
 			const gain = fakeGain();
@@ -56,12 +71,13 @@ export const createFakeAudioContext = () => {
 		removeEventListener: vi.fn(),
 		resume: vi.fn(() => Promise.resolve()),
 		sampleRate: 48_000,
-		state: "running",
+		state: "running" as AudioContextState,
 	};
 	return {
 		clock,
 		context: context as unknown as AudioContext,
 		fake: context,
 		gains,
+		sources,
 	};
 };

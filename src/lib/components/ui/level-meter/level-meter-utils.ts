@@ -25,12 +25,15 @@ const SETTLE_EPSILON = 0.001;
 
 export type LevelMeterVariant = "solid" | "segmented" | "gradient";
 
-export interface LevelMeterContext {
+export interface LevelMeterContextValue {
 	readonly orientation: Orientation;
 	readonly variant: LevelMeterVariant;
 	readonly minDb: number;
 	readonly maxDb: number;
 	readonly taper: Taper;
+	readonly zones: MeterZone[];
+	/** Tracks the meter shows: declared, seen in the frames, or `channelCount`. */
+	readonly channelCount: number;
 	readonly frames: FrameSource<MeterFrame>;
 	/** The declarative levels, when the meter has values instead of a source. */
 	readonly declared: MeterFrame | null;
@@ -39,16 +42,19 @@ export interface LevelMeterContext {
 
 const LEVEL_METER_KEY = Symbol("audiocn.level-meter");
 
-export const setLevelMeterContext = (value: LevelMeterContext): LevelMeterContext =>
+export const setLevelMeterContext = (value: LevelMeterContextValue): LevelMeterContextValue =>
 	setContext(LEVEL_METER_KEY, value);
 
-export const useLevelMeterContext = (part: string): LevelMeterContext => {
-	const context = getContext<LevelMeterContext | undefined>(LEVEL_METER_KEY);
+export const useLevelMeterContext = (part: string): LevelMeterContextValue => {
+	const context = getContext<LevelMeterContextValue | undefined>(LEVEL_METER_KEY);
 	if (!context) {
 		throw new Error(`${part} must be used inside LevelMeter.`);
 	}
 	return context;
 };
+
+/** The surrounding meter's range, scale and frames, for parts built on it. */
+export const useLevelMeter = (part: string): LevelMeterContextValue => useLevelMeterContext(part);
 
 /**
  * Zones in rising order, as a new array. An insertion rather than the ES2023

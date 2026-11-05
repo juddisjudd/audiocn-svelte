@@ -1,6 +1,7 @@
 import Root from "./knob.svelte";
 import Cap from "./knob-cap.svelte";
 import Dial from "./knob-dial.svelte";
+import DialProvider from "./knob-dial-provider.svelte";
 import Label from "./knob-label.svelte";
 import Pointer from "./knob-pointer.svelte";
 import Range from "./knob-range.svelte";
@@ -11,6 +12,7 @@ import Value from "./knob-value.svelte";
 export { knobVariants, type KnobProps, type KnobSize } from "./knob.svelte";
 export { knobCapVariants, type KnobCapProps, type KnobCapVariant } from "./knob-cap.svelte";
 export type { KnobDialProps } from "./knob-dial.svelte";
+export type { DialProviderProps } from "./knob-dial-provider.svelte";
 export type { KnobLabelProps } from "./knob-label.svelte";
 export type { KnobPointerProps } from "./knob-pointer.svelte";
 export type { KnobRangeProps } from "./knob-range.svelte";
@@ -34,6 +36,7 @@ export {
 	Cap,
 	Value,
 	Label,
+	DialProvider,
 	//
 	Root as Knob,
 	Dial as KnobDial,

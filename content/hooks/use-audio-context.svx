@@ -51,6 +51,8 @@ Call `setAudioContext` in a component's setup to make every hook inside that com
 
 Without it, hooks use the page-wide context from `getSharedAudioContext()`, which is `null` on the server.
 
+Components that only sometimes play, such as a knob's click, read the provided context with `useProvidedAudioContext()`. It returns `null` without `setAudioContext` and never creates the shared context, so a silent component leaves audio alone.
+
 ## Returns
 
 <PropsTable

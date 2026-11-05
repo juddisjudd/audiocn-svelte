@@ -6,6 +6,7 @@ import { createFrameEmitter } from "#lib/audio/frame-source.js";
 import type { MeterFrame } from "#lib/audio/types.js";
 import { advance, useFakeFrames } from "#test/fake-frames.js";
 import { LevelMeter } from "./index.js";
+import LevelMeterWithProbe from "./level-meter-with-probe.test.svelte";
 import LevelMeterWithValue from "./level-meter-with-value.test.svelte";
 
 const CLIP_HOLD_MS = 1500;
@@ -106,6 +107,11 @@ describe("LevelMeter", () => {
 		render(LevelMeter, { props: { "aria-label": "Mic", peakDb: 0 } });
 		advance(100);
 		expect(screen.getByRole("meter")).toHaveAttribute("data-clipping");
+	});
+
+	it("shares its scale, zones and channel count with parts built on it", () => {
+		render(LevelMeterWithProbe);
+		expect(screen.getByTestId("probe")).toHaveTextContent("-60..0 0.5 1 2");
 	});
 
 	it("uses the orientation it is given", () => {

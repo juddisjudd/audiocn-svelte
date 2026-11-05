@@ -8,86 +8,95 @@
 		"level-meter": {
 			"order": 2
 		},
-		"db-scale": {
+		"lcd-meter": {
 			"order": 3
 		},
-		"db-readout": {
+		"db-scale": {
 			"order": 4
 		},
-		"clip-indicator": {
+		"db-readout": {
 			"order": 5
 		},
-		"bar-visualizer": {
+		"clip-indicator": {
 			"order": 6
 		},
-		"electric-bar-visualizer": {
+		"bar-visualizer": {
 			"order": 7
 		},
-		"electric-waveform": {
+		"electric-bar-visualizer": {
 			"order": 8
 		},
-		"smooth-waveform": {
+		"electric-waveform": {
 			"order": 9
 		},
-		"live-waveform": {
+		"smooth-waveform": {
 			"order": 10
 		},
-		"waveform": {
+		"live-waveform": {
 			"order": 11
 		},
-		"spectrum": {
+		"waveform": {
 			"order": 12
+		},
+		"spectrum": {
+			"order": 13
 		},
 		"separator-2": {
 			"type": "separator",
 			"title": "Controls",
-			"order": 13
-		},
-		"fader": {
 			"order": 14
 		},
-		"parameter-slider": {
+		"fader": {
 			"order": 15
 		},
-		"knob": {
+		"parameter-slider": {
 			"order": 16
 		},
-		"pan-control": {
+		"tempo-control": {
 			"order": 17
 		},
-		"channel-toggle": {
+		"knob": {
 			"order": 18
 		},
-		"volume-control": {
+		"lcd-display": {
 			"order": 19
 		},
-		"audio-device-select": {
+		"pan-control": {
 			"order": 20
+		},
+		"channel-toggle": {
+			"order": 21
+		},
+		"volume-control": {
+			"order": 22
+		},
+		"audio-device-select": {
+			"order": 23
 		},
 		"separator-3": {
 			"type": "separator",
 			"title": "Mixer",
-			"order": 21
+			"order": 24
 		},
 		"channel-strip": {
-			"order": 22
+			"order": 25
 		},
 		"mixer": {
-			"order": 23
+			"order": 26
 		},
 		"separator-4": {
 			"type": "separator",
 			"title": "Sounds and music",
-			"order": 24
+			"order": 27
 		},
 		"audio-player": {
-			"order": 25
+			"order": 28
 		},
 		"track-list": {
-			"order": 26
+			"order": 29
 		},
 		"sound-pad": {
-			"order": 27
+			"order": 30
 		}
 	}
 }

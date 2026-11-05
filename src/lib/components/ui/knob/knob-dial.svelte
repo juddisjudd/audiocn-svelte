@@ -7,6 +7,7 @@
 
 <script lang="ts">
 	import { useKnob } from "./knob-context.svelte.js";
+	import DialProvider from "./knob-dial-provider.svelte";
 	import {
 		CENTER,
 		VIEWBOX,
@@ -36,6 +37,7 @@
 	const knob = useKnob("KnobDial");
 	let drag: DragState | null = null;
 	let dragging = $state(false);
+	const dialAngle = $derived(angleFor(knob.position, knob.arc));
 
 	const reset = () => {
 		knob.change(knob.resetValue, { reason: "reset" });
@@ -190,12 +192,12 @@
 	onpointermove={handlePointerMove}
 	onpointerup={handlePointerUp}
 	role="slider"
-	style:--knob-angle="{angleFor(knob.position, knob.arc)}deg"
+	style:--knob-angle="{dialAngle}deg"
 	tabindex={knob.disabled ? -1 : 0}
 	{...restProps}
 >
 	<svg aria-hidden="true" class="size-full overflow-visible" viewBox="0 0 {VIEWBOX} {VIEWBOX}">
-		{@render children?.()}
+		<DialProvider angle={dialAngle}>{@render children?.()}</DialProvider>
 		<circle
 			class="[pointer-events:all] cursor-grab touch-none group-aria-disabled/knob-dial:cursor-default group-data-dragging/knob-dial:cursor-[inherit]"
 			cx={CENTER}

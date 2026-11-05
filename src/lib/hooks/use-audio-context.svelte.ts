@@ -26,6 +26,10 @@ export const setAudioContext = (context: AudioContext): void => {
 	setContext(AUDIO_CONTEXT_KEY, context);
 };
 
+/** The context from `setAudioContext`, or null. Never creates one. Call it during component setup. */
+export const useProvidedAudioContext = (): AudioContext | null =>
+	getContext<AudioContext | undefined>(AUDIO_CONTEXT_KEY) ?? null;
+
 const GESTURE_EVENTS = ["pointerdown", "keydown", "touchend"] as const;
 
 export interface UseAudioContextResult {
@@ -41,8 +45,7 @@ export interface UseAudioContextResult {
  * Call it during component setup.
  */
 export const useAudioContext = (): UseAudioContextResult => {
-	const context =
-		getContext<AudioContext | undefined>(AUDIO_CONTEXT_KEY) ?? getSharedAudioContext();
+	const context = useProvidedAudioContext() ?? getSharedAudioContext();
 
 	const subscribeStatus = createSubscriber((update) => {
 		if (!context) {

@@ -36,9 +36,27 @@ export interface KnobContext {
 	setDetents: (positions: readonly number[] | null) => void;
 }
 
+export interface DialContext {
+	/** The turn shown by the cap and pointer: degrees clockwise from 12 o'clock. */
+	readonly angle: number;
+	/** The cap inside reports its outer radius, or null when it goes away. */
+	readonly onCapRadiusChange?: (radius: number | null) => void;
+}
+
 const KNOB_KEY = Symbol("audiocn.knob");
+const DIAL_KEY = Symbol("audiocn.knob-dial");
 
 export const setKnob = (context: KnobContext): KnobContext => setContext(KNOB_KEY, context);
+
+export const setDial = (context: DialContext): DialContext => setContext(DIAL_KEY, context);
+
+export const useDial = (part: string): DialContext => {
+	const context = getContext<DialContext | undefined>(DIAL_KEY);
+	if (!context) {
+		throw new Error(`${part} must be used inside a dial, like KnobDial.`);
+	}
+	return context;
+};
 
 export const useKnob = (part: string): KnobContext => {
 	const context = getContext<KnobContext | undefined>(KNOB_KEY);

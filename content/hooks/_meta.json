@@ -12,44 +12,47 @@
 		"use-clip-hold": {
 			"order": 4
 		},
-		"use-reduced-motion": {
+		"use-tap-tempo": {
 			"order": 5
 		},
-		"use-visibility": {
+		"use-reduced-motion": {
 			"order": 6
 		},
-		"use-audio-context": {
+		"use-visibility": {
 			"order": 7
 		},
-		"use-gain-node": {
+		"use-audio-context": {
 			"order": 8
 		},
-		"use-audio-analyser": {
+		"use-gain-node": {
 			"order": 9
 		},
-		"use-audio-devices": {
+		"use-audio-analyser": {
 			"order": 10
 		},
-		"use-microphone": {
+		"use-audio-devices": {
 			"order": 11
 		},
-		"use-system-audio": {
+		"use-microphone": {
 			"order": 12
 		},
-		"use-mixer": {
+		"use-system-audio": {
 			"order": 13
 		},
-		"use-web-audio-mixer": {
+		"use-mixer": {
 			"order": 14
 		},
-		"use-audio-player": {
+		"use-web-audio-mixer": {
 			"order": 15
 		},
-		"use-sound": {
+		"use-audio-player": {
 			"order": 16
 		},
-		"use-waveform-data": {
+		"use-sound": {
 			"order": 17
+		},
+		"use-waveform-data": {
+			"order": 18
 		}
 	}
 }

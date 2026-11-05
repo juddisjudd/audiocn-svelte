@@ -19,19 +19,20 @@ Docs and live demos: [juddisjudd.github.io/audiocn-svelte](https://juddisjudd.gi
 
 **Meters and visualizers**
 
-| Component               | What it does                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| Level Meter             | Peak and RMS meter with zones, peak hold, a scale, a readout and a clip light   |
-| dB Scale                | Tick marks and labels for a decibel range                                       |
-| dB Readout              | A numeric level that updates at a readable rate and never shifts the layout     |
-| Clip Indicator          | A clip light that holds after the signal clips, with a count and click to reset |
-| Bar Visualizer          | Bars driven by frequency bands, with idle, loading and mirrored modes           |
-| Electric Bar Visualizer | Bars drawn as crackling filaments, with arcs and sparks                         |
-| Electric Waveform       | One electric line with a white-hot core, a glow, forks and sparks               |
-| Smooth Waveform         | A clean line that follows the sound, as a wave or an oscilloscope trace         |
-| Live Waveform           | A canvas waveform of a live signal, as scrolling history or the current frame   |
-| Waveform                | A clip's waveform with a playhead, seeking, hover time, regions and markers     |
-| Spectrum                | A frequency spectrum analyser with axes, a grid and peak hold                   |
+| Component               | What it does                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Level Meter             | Peak and RMS meter with zones, peak hold, a scale, a readout and a clip light                   |
+| LCD Meter               | A recorder-style level meter on the LCD Display, with block segments, peak hold and a CLIP flag |
+| dB Scale                | Tick marks and labels for a decibel range                                                       |
+| dB Readout              | A numeric level that updates at a readable rate and never shifts the layout                     |
+| Clip Indicator          | A clip light that holds after the signal clips, with a count and click to reset                 |
+| Bar Visualizer          | Bars driven by frequency bands, with idle, loading and mirrored modes                           |
+| Electric Bar Visualizer | Bars drawn as crackling filaments, with arcs and sparks                                         |
+| Electric Waveform       | One electric line with a white-hot core, a glow, forks and sparks                               |
+| Smooth Waveform         | A clean line that follows the sound, as a wave or an oscilloscope trace                         |
+| Live Waveform           | A canvas waveform of a live signal, as scrolling history or the current frame                   |
+| Waveform                | A clip's waveform with a playhead, seeking, hover time, regions and markers                     |
+| Spectrum                | A frequency spectrum analyser with axes, a grid and peak hold                                   |
 
 **Controls**
 
@@ -39,7 +40,9 @@ Docs and live demos: [juddisjudd.github.io/audiocn-svelte](https://juddisjudd.gi
 | ------------------- | -------------------------------------------------------------------------------------- |
 | Fader               | A volume fader in decibels, with tapers, detents, a scale, reset and an editable value |
 | Parameter Slider    | A labelled slider with a numeric input, unit, marks and reset                          |
+| Tempo Control       | An editable BPM input with tap tempo and keyboard stepping                             |
 | Knob                | A rotary control drawn in SVG                                                          |
+| LCD Display         | A themeable dot-matrix screen, backlit or glowing, with dropdown rows                  |
 | Pan Control         | Left and right balance with a centre detent                                            |
 | Channel Toggle      | Mute, solo and monitor buttons                                                         |
 | Volume Control      | A volume slider with a mute button, for players                                        |
@@ -66,7 +69,7 @@ Complete features built from the components: System Audio Mixer, Music Player, S
 
 ## Hooks
 
-Web Audio plumbing, written with Svelte 5 runes: `useMicrophone`, `useSystemAudio`, `useAudioAnalyser`, `useWebAudioMixer`, `useMixer`, `useAudioPlayer`, `useSound`, `useWaveformData`, `useAudioDevices` and `useDemoSignal`. There are also `useAudioContext`, `useFrameSource`, `useLevel`, `useClipHold`, `useReducedMotion`, `useVisibility`, `useGainNode` and `useAudioConfig`.
+Web Audio plumbing, written with Svelte 5 runes: `useMicrophone`, `useSystemAudio`, `useAudioAnalyser`, `useWebAudioMixer`, `useMixer`, `useAudioPlayer`, `useSound`, `useWaveformData`, `useAudioDevices` and `useDemoSignal`. There are also `useAudioContext`, `useFrameSource`, `useLevel`, `useClipHold`, `useTapTempo`, `useReducedMotion`, `useVisibility`, `useGainNode` and `useAudioConfig`.
 
 Call hooks during component setup. Pass reactive inputs as getters, and read results through their properties instead of destructuring them:
 

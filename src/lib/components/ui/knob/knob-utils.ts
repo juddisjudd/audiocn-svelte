@@ -1,4 +1,4 @@
-import { getSharedAudioContext } from "#lib/hooks/use-audio-context.svelte.js";
+import { createClickSound, type ClickSound } from "#lib/audio/click.js";
 import { clamp } from "#lib/audio/decibels.js";
 import type { Taper } from "#lib/audio/types.js";
 
@@ -185,16 +185,18 @@ export const focusDial = (from: HTMLElement) => {
 };
 
 /** Shortest gap between clicks, so a fast turn ticks instead of buzzing. */
-const CLICK_INTERVAL_MS = 30;
-const CLICK_SECONDS = 0.006;
-const CLICK_VOLUME = 0.12;
-/** Each click is pitched a little at random, like a real detent. */
-const CLICK_PITCH_SPREAD = 0.04;
-/** A short noise snap over a high, fast-damped ring: a tick, not a thud. */
-const CLICK_PARTS = [
-	{ decay: 0.0004, gain: 0.6, hz: 0 },
-	{ decay: 0.0012, gain: 0.4, hz: 4200 },
-] as const;
+export const CLICK_INTERVAL_MS = 30;
+const knobClick = createClickSound();
+
+export const clickSoundFor = (clickSound: boolean | ClickSound): ClickSound | null => {
+	if (clickSound === true) {
+		return knobClick;
+	}
+	if (clickSound === false) {
+		return null;
+	}
+	return clickSound;
+};
 
 /** Positions this close to a detent count as on it. */
 const DETENT_EPSILON = 1e-9;
@@ -212,61 +214,4 @@ export const reachesMultiple = (from: number, to: number, min: number, every: nu
 	const start = roundValue((from - min) / every);
 	const end = roundValue((to - min) / every);
 	return from < to ? Math.floor(end) > Math.floor(start) : Math.ceil(start) > Math.ceil(end);
-};
-
-const clickBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
-let lastClickAt = Number.NEGATIVE_INFINITY;
-
-/** One synthesised click, made once per audio context. */
-const clickBuffer = (context: BaseAudioContext) => {
-	const cached = clickBuffers.get(context);
-	if (cached) {
-		return cached;
-	}
-	const { sampleRate } = context;
-	const buffer = context.createBuffer(1, Math.ceil(CLICK_SECONDS * sampleRate), sampleRate);
-	const samples = buffer.getChannelData(0);
-	for (let index = 0; index < samples.length; index += 1) {
-		const time = index / sampleRate;
-		let sample = 0;
-		for (const part of CLICK_PARTS) {
-			const wave = part.hz === 0 ? Math.random() * 2 - 1 : Math.sin(2 * Math.PI * part.hz * time);
-			sample += part.gain * wave * Math.exp(-time / part.decay);
-		}
-		samples[index] = sample;
-	}
-	clickBuffers.set(context, buffer);
-	return buffer;
-};
-
-const resumeContext = async (context: AudioContext) => {
-	try {
-		await context.resume();
-	} catch {
-		// Without a user gesture the browser refuses; the next one tries again.
-	}
-};
-
-/** Plays a click through the shared audio context, at most every 30 ms. */
-export const playClick = () => {
-	const now = performance.now();
-	const context = getSharedAudioContext();
-	if (!context || now - lastClickAt < CLICK_INTERVAL_MS) {
-		return;
-	}
-	lastClickAt = now;
-	if (context.state === "suspended") {
-		resumeContext(context);
-	}
-	const source = context.createBufferSource();
-	source.buffer = clickBuffer(context);
-	source.playbackRate.value = 1 + (Math.random() - 0.5) * CLICK_PITCH_SPREAD * 2;
-	const gain = context.createGain();
-	gain.gain.value = CLICK_VOLUME;
-	source.connect(gain).connect(context.destination);
-	source.addEventListener("ended", () => {
-		source.disconnect();
-		gain.disconnect();
-	});
-	source.start();
 };

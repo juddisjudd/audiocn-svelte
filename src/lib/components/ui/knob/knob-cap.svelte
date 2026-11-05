@@ -56,8 +56,9 @@
 </script>
 
 <script lang="ts">
-	import { useKnob } from "./knob-context.svelte.js";
-	import { CENTER, angleFor, pointAt } from "./knob-utils.js";
+	import { untrack } from "svelte";
+	import { useDial } from "./knob-context.svelte.js";
+	import { CENTER, pointAt } from "./knob-utils.js";
 
 	let {
 		ref = $bindable(null),
@@ -66,15 +67,24 @@
 		...restProps
 	}: KnobCapProps = $props();
 
-	const knob = useKnob("KnobCap");
+	const dial = useDial("KnobCap");
 	const uid = $props.id();
 	/** An id that is safe inside `url(#…)`. */
 	const id = `knob${uid.replaceAll(/[^\w-]/gu, "")}`;
-	const angle = $derived(angleFor(knob.position, knob.arc));
+	const angle = $derived(dial.angle);
 	const cap = $derived(CAP[variant]);
 	const dot = $derived(pointAt(angle, CAP_DOT.distance));
 	const inner = $derived(pointAt(angle, CAP_LINE.inner));
 	const outer = $derived(pointAt(angle, CAP_LINE.outer));
+
+	// Reported before paint, so a dial sizes its drag area from the first frame.
+	$effect(() => {
+		const radius = cap.bezel;
+		untrack(() => dial.onCapRadiusChange?.(radius));
+		return () => {
+			dial.onCapRadiusChange?.(null);
+		};
+	});
 </script>
 
 <!--

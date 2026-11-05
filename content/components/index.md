@@ -10,6 +10,7 @@ seoDescription: Browse Svelte audio components for shadcn-svelte, including leve
 | Component                                                           | What it is                                                                    |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [Level Meter](/docs/components/level-meter)                         | Peak and RMS meter with zones, peak hold, a scale, a readout and a clip light |
+| [LCD Meter](/docs/components/lcd-meter) | A level meter in block segments on an LCD Display's screen |
 | [dB Scale](/docs/components/db-scale)                               | Tick marks and labels for a decibel range                                     |
 | [dB Readout](/docs/components/db-readout)                           | A numeric level that updates at a readable rate                               |
 | [Clip Indicator](/docs/components/clip-indicator)                   | A clip light that holds, counts and resets                                    |
@@ -27,7 +28,9 @@ seoDescription: Browse Svelte audio components for shadcn-svelte, including leve
 | ----------------------------------------------------------- | ------------------------------------------------------- |
 | [Fader](/docs/components/fader)                             | A volume fader in decibels                              |
 | [Parameter Slider](/docs/components/parameter-slider)       | A labelled slider with a number input and a unit        |
+| [Tempo Control](/docs/components/tempo-control) | An editable BPM input with tap tempo |
 | [Knob](/docs/components/knob)                               | A rotary control                                        |
+| [LCD Display](/docs/components/lcd-display) | A dot-matrix screen with glowing values and dropdown rows |
 | [Pan Control](/docs/components/pan-control)                 | Left and right balance                                  |
 | [Channel Toggle](/docs/components/channel-toggle)           | Mute, solo and monitor buttons                          |
 | [Volume Control](/docs/components/volume-control)           | A 0..1 volume slider with mute, for players             |

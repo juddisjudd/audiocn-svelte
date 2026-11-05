@@ -34,7 +34,7 @@
 				<Select.Item value={theme.value} label={theme.label}>
 					<span
 						aria-hidden="true"
-						class="size-3 rounded-full bg-(--swatch)"
+						class="size-3 shrink-0 rounded-full bg-(--swatch)"
 						style:--swatch={theme.swatch}
 					></span>
 					{theme.label}

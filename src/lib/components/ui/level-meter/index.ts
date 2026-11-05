@@ -14,7 +14,11 @@ export {
 	type LevelMeterProps,
 	type LevelMeterSize,
 } from "./level-meter.svelte";
-export { type LevelMeterVariant } from "./level-meter-utils.js";
+export {
+	useLevelMeter,
+	type LevelMeterContextValue,
+	type LevelMeterVariant,
+} from "./level-meter-utils.js";
 export { type LevelMeterBarProps } from "./level-meter-bar.svelte";
 export { type LevelMeterChannelProps } from "./level-meter-channel.svelte";
 export { type LevelMeterClipProps } from "./level-meter-clip.svelte";

@@ -9,15 +9,14 @@
 </script>
 
 <script lang="ts">
-	import { useKnob } from "./knob-context.svelte.js";
-	import { CENTER, RADIUS, angleFor, pointAt } from "./knob-utils.js";
+	import { useDial } from "./knob-context.svelte.js";
+	import { CENTER, RADIUS, pointAt } from "./knob-utils.js";
 
 	let { ref = $bindable(null), class: className, ...restProps }: KnobPointerProps = $props();
 
-	const knob = useKnob("KnobPointer");
-	const angle = $derived(angleFor(knob.position, knob.arc));
-	const inner = $derived(pointAt(angle, RADIUS * 0.3));
-	const outer = $derived(pointAt(angle, RADIUS * 0.72));
+	const dial = useDial("KnobPointer");
+	const inner = $derived(pointAt(dial.angle, RADIUS * 0.3));
+	const outer = $derived(pointAt(dial.angle, RADIUS * 0.72));
 </script>
 
 <circle
