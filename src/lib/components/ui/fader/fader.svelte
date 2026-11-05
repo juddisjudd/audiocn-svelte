@@ -282,7 +282,9 @@
 		},
 		focusThumb: () => {
 			if (!disabled) {
-				ref?.querySelector<HTMLElement>("[data-slider-thumb]")?.focus({ focusVisible: true });
+				// TypeScript before 6 lacks focusVisible in FocusOptions.
+				const options: FocusOptions & { focusVisible?: boolean } = { focusVisible: true };
+				ref?.querySelector<HTMLElement>("[data-slider-thumb]")?.focus(options);
 			}
 		},
 		format: (db) => format(db),
