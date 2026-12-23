@@ -57,6 +57,8 @@ export const useClipHold = (options: MaybeGetter<UseClipHoldOptions> = {}): Clip
 		if (Number.isFinite(holdMs)) {
 			timer = setTimeout(() => {
 				timer = null;
+				// Readings may have paused mid-clip, so the next one above the threshold is a new clip.
+				above = false;
 				update(false);
 			}, holdMs);
 		}

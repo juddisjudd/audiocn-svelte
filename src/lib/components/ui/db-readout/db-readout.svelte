@@ -30,6 +30,8 @@
 		zones?: MeterZone[];
 		/** Replaces all formatting. */
 		format?: (db: number) => string;
+		/** Stop reading `source` while the readout is offscreen. Default true. */
+		pauseWhenHidden?: boolean;
 	};
 
 	/** The level a readout shows from one frame. */
@@ -63,7 +65,7 @@
 	 * An interval that stops itself once `step` reports nothing left to do, and
 	 * that `wake` starts again: a readout whose source went quiet costs no timer.
 	 */
-	const createTicker = (step: () => boolean, intervalMs: number) => {
+	const createTicker = (step: (early: boolean) => boolean, intervalMs: number) => {
 		let timer: ReturnType<typeof setInterval> | null = null;
 		const stop = () => {
 			if (timer !== null) {
@@ -73,8 +75,12 @@
 		};
 		const wake = () => {
 			if (timer === null) {
+				// Paint now, so a readout that wakes never shows a stale value for an interval.
+				if (!step(true)) {
+					return;
+				}
 				timer = setInterval(() => {
-					if (!step()) {
+					if (!step(false)) {
 						stop();
 					}
 				}, intervalMs);
@@ -85,6 +91,7 @@
 </script>
 
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { formatDb } from "#lib/audio/decibels.js";
 	import { DEFAULT_ZONES, zoneForDb } from "#lib/audio/zones.js";
 	import { useFrameSource } from "#lib/hooks/use-frame-source.svelte.js";
@@ -107,11 +114,16 @@
 		floorDb = DEFAULT_FLOOR_DB,
 		zones = DEFAULT_ZONES,
 		format,
+		pauseWhenHidden = true,
 		class: className,
 		style,
 		...restProps
 	}: DbReadoutProps = $props();
 
+	// Its own reference, since a prop update from the parent can reset `ref`.
+	let root = $state<HTMLSpanElement | null>(null);
+	// False while paused offscreen, so the readout keeps its last value instead of falling to −∞.
+	let active = true;
 	let peak = SILENCE_DB;
 	let peakAt = 0;
 	let shown: string | null = null;
@@ -146,16 +158,23 @@
 			}
 			fresh = true;
 			wake();
-		}
+		},
+		() => ({
+			onActiveChange: (next) => {
+				active = next;
+			},
+			pauseWhenHidden,
+			target: root,
+		})
 	);
 
 	// Reads the latest props on each tick, so an inline format or zones array
 	// doesn't restart the timer. Returns whether the ticker still has work: a
 	// quiet source whose readout stopped changing lets it stop, and the next
-	// frame starts it again.
-	const tick = (): boolean => {
-		const element = ref;
-		if (!element) {
+	// frame starts it again. An `early` paint leaves the interval's window open.
+	const tick = (early: boolean): boolean => {
+		const element = root;
+		if (!(element && active)) {
 			return false;
 		}
 		const db = peak;
@@ -170,6 +189,9 @@
 			}
 			element.dataset.zone = zoneForDb(db, zones);
 			element.toggleAttribute("data-silent", db <= floorDb);
+		}
+		if (early) {
+			return true;
 		}
 		// Without a hold, a source that stops sending frames falls to −∞.
 		if (holdMs === 0) {
@@ -188,7 +210,7 @@
 		shown = null;
 		const ticker = createTicker(tick, intervalMs);
 		wake = ticker.wake;
-		ticker.wake();
+		untrack(ticker.wake);
 		return () => {
 			wake = noop;
 			ticker.stop();
@@ -204,6 +226,9 @@
 {#key source ? "source" : "value"}
 	<span
 		bind:this={ref}
+		{@attach (node) => {
+			root = node;
+		}}
 		data-silent={initialDb <= floorDb ? "" : undefined}
 		data-slot="db-readout"
 		data-zone={zoneForDb(initialDb, zones)}

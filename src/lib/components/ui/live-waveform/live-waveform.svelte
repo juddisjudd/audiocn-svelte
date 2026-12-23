@@ -81,6 +81,8 @@
 		active?: boolean;
 		/** Visual gain. Default 1. */
 		sensitivity?: number;
+		/** Stop reading `source` while the waveform is offscreen, so its analysis stops too. Default true. */
+		pauseWhenHidden?: boolean;
 	};
 
 	interface Size {
@@ -327,6 +329,7 @@
 		fadeWidth = 24,
 		active = true,
 		sensitivity = 1,
+		pauseWhenHidden = true,
 		class: className,
 		...restProps
 	}: LiveWaveformProps = $props();
@@ -387,7 +390,11 @@
 		wake();
 	}
 
-	useFrameSource(() => frameSource, paint);
+	useFrameSource(
+		() => frameSource,
+		paint,
+		() => ({ pauseWhenHidden, target: canvas })
+	);
 
 	$effect(() => {
 		const element = canvas;

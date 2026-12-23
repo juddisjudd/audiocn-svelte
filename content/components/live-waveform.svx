@@ -87,6 +87,12 @@ The root has `role="img"`. Give it an `aria-label`, or `aria-hidden` when a labe
 		["fadeWidth", "number", "24", "Pixels."],
 		["active", "boolean", "true", "false shows an idle dotted line."],
 		["sensitivity", "number", "1", "Visual gain."],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the waveform is offscreen, so its analysis stops too.",
+		],
 	]}
 />
 

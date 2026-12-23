@@ -181,6 +181,7 @@
 
 <div
 	bind:this={ref}
+	data-hotkeys={hotkeys ? hotkeyScope : undefined}
 	data-slot="sound-pad-grid"
 	role="group"
 	style={columnsStyle}

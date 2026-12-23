@@ -36,12 +36,18 @@
 		lineWidth?: number;
 		/** Fade the left and right ends. Default true. */
 		fadeEdges?: boolean;
+		/** Stop reading `source` while the waveform is offscreen, so its analysis stops too. Default true. */
+		pauseWhenHidden?: boolean;
+	};
+
+	const noop = () => {
+		// Nothing to wake before the painter starts.
 	};
 </script>
 
 <script lang="ts">
 	import { clamp } from "#lib/audio/decibels.js";
-	import { subscribeFrame } from "#lib/audio/frame-loop.js";
+	import { createFrameTask } from "#lib/audio/frame-loop.js";
 	import {
 		ELECTRIC_CANVAS_CLASS,
 		ELECTRIC_GLOW_CLASS,
@@ -79,13 +85,22 @@
 		sensitivity = 1,
 		lineWidth = DEFAULT_LINE_WIDTH,
 		fadeEdges = true,
+		pauseWhenHidden = true,
 		...restProps
 	}: ElectricWaveformProps = $props();
 
 	const reducedMotion = useReducedMotion();
 	// Its own reference, since a prop update from the parent can reset `ref`.
 	let root = $state<HTMLDivElement | null>(null);
-	const visible = useVisibility(() => root);
+	let wake: () => void = noop;
+	const visible = useVisibility(
+		() => root,
+		(isVisible) => {
+			if (isVisible) {
+				wake();
+			}
+		}
+	);
 	let glow = $state<HTMLCanvasElement | null>(null);
 	let main = $state<HTMLCanvasElement | null>(null);
 	let latest: VisualFrame | null = null;
@@ -107,7 +122,11 @@
 		latest = null;
 	}
 
-	useFrameSource(() => source, paint);
+	useFrameSource(
+		() => source,
+		paint,
+		() => ({ pauseWhenHidden, target: root })
+	);
 
 	$effect(() => {
 		const element = root;
@@ -189,9 +208,17 @@
 			}
 		};
 
-		const unsubscribe = subscribeFrame(tick);
+		const task = createFrameTask((nowMs) => {
+			if (!visible.current) {
+				return false;
+			}
+			tick(nowMs);
+			return true;
+		});
+		wake = task.wake;
 		return () => {
-			unsubscribe();
+			wake = noop;
+			task.stop();
 			observer.disconnect();
 			delete element.dataset.active;
 		};

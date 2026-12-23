@@ -178,6 +178,7 @@ export const createElectricTrace = ({
 	let lastJitterMs = -Infinity;
 	let lastSparkMs = -Infinity;
 	let lastStepSeconds = 0;
+	let lastElapsedSeconds = 0;
 	let previousPeak = 0;
 	let primed = false;
 
@@ -299,7 +300,7 @@ export const createElectricTrace = ({
 			if (primed) {
 				throwSparks(nowMs, geometry);
 			}
-			moveSparks(trace.sparks, lastStepSeconds, SPARK_GRAVITY);
+			moveSparks(trace.sparks, lastStepSeconds, SPARK_GRAVITY, lastElapsedSeconds);
 		}
 	};
 
@@ -307,6 +308,7 @@ export const createElectricTrace = ({
 		const elapsedMs = lastMs === 0 ? FRAME_MS : nowMs - lastMs;
 		lastMs = nowMs;
 		lastStepSeconds = clamp(elapsedMs / MS_PER_SECOND, 0, MAX_STEP_SECONDS);
+		lastElapsedSeconds = Math.max(0, elapsedMs / MS_PER_SECOND);
 		const active = line.step(nowMs, frame, pointCountFor(geometry.width));
 		trace.count = line.count;
 		trace.loudness = line.loudness;

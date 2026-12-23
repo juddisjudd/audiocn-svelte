@@ -24,6 +24,8 @@
 		onClippingChange?: (clipping: boolean) => void;
 		/** Show the number of clips next to the light. Default false. */
 		showCount?: boolean;
+		/** Stop reading `source` while the indicator is offscreen. Default true. Set false to keep counting clips. */
+		pauseWhenHidden?: boolean;
 		/** Renders your own element instead of the button. Spread `props` on it. */
 		child?: Snippet<[{ props: Record<string, unknown>; clipping: boolean; count: number }]>;
 	};
@@ -38,6 +40,7 @@
 </script>
 
 <script lang="ts">
+	import { createAttachmentKey } from "svelte/attachments";
 	import { mergeProps } from "bits-ui";
 	import { CLIP_HOLD_MS, CLIP_THRESHOLD_DB } from "#lib/audio/zones.js";
 	import { useClipHold } from "#lib/hooks/use-clip-hold.svelte.js";
@@ -51,12 +54,24 @@
 		holdMs = CLIP_HOLD_MS,
 		onClippingChange,
 		showCount = false,
+		pauseWhenHidden = true,
 		child,
 		class: className,
 		children,
 		onclick,
 		...restProps
 	}: ClipIndicatorProps = $props();
+
+	let element = $state<Element | null>(null);
+	// Travels with the props, so an element rendered through `child` is tracked too.
+	const attachment = {
+		[createAttachmentKey()]: (node: Element) => {
+			element = node;
+			return () => {
+				element = null;
+			};
+		},
+	};
 
 	const hold = useClipHold(() => ({ holdMs, onClippingChange, thresholdDb }));
 	const clipping = $derived(clippingProp ?? hold.clipping);
@@ -65,7 +80,8 @@
 		() => source,
 		(frame) => {
 			hold.report(loudestPeak(frame));
-		}
+		},
+		() => ({ pauseWhenHidden, target: element })
 	);
 
 	export function report(db: number) {
@@ -76,8 +92,8 @@
 		hold.reset();
 	}
 
-	const mergedProps = $derived(
-		mergeProps(
+	const mergedProps = $derived({
+		...mergeProps(
 			{
 				"aria-label": clipping ? "Clipping. Reset clip indicator" : "Clip indicator",
 				"data-clipping": clipping ? "" : undefined,
@@ -95,8 +111,9 @@
 				type: "button" as const,
 			},
 			restProps
-		)
-	);
+		),
+		...attachment,
+	});
 </script>
 
 {#snippet content()}

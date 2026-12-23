@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFrameEmitter } from "#lib/audio/frame-source.js";
 import type { MeterFrame } from "#lib/audio/types.js";
 import { advance, useFakeFrames } from "#test/fake-frames.js";
+import { stubVisibility } from "#test/fake-visibility.js";
 import BusyParent from "./db-readout-busy-parent.test.svelte";
 import { DbReadout } from "./index.js";
 
@@ -14,6 +15,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
 });
 
 describe("DbReadout", () => {
@@ -94,6 +96,28 @@ describe("settled painters request no frames", () => {
 		source.emit({ channels: [{ peakDb: -6 }] });
 		flushSync();
 		advance(300);
+		expect(readout).toHaveTextContent("−6.0 dB");
+	});
+});
+
+describe("offscreen", () => {
+	it("holds its value while paused and repaints at once on return", () => {
+		const setVisible = stubVisibility();
+		const source = createFrameEmitter<MeterFrame>();
+		render(DbReadout, { props: { source } });
+		const readout = document.querySelector("[data-slot='db-readout']");
+		setVisible(true);
+		source.emit({ channels: [{ peakDb: -12 }] });
+		advance(300);
+		expect(readout).toHaveTextContent("−12.0 dB");
+
+		setVisible(false);
+		advance(2000);
+		expect(readout).toHaveTextContent("−12.0 dB");
+		expect(vi.getTimerCount()).toBe(0);
+
+		source.emit({ channels: [{ peakDb: -6 }] });
+		setVisible(true);
 		expect(readout).toHaveTextContent("−6.0 dB");
 	});
 });

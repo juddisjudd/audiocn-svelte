@@ -110,6 +110,12 @@ The flicker changes brightness by at most 12%, only on thin strokes, and each ja
 			'"horizontal"',
 			"vertical grows bars sideways.",
 		],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the bars are offscreen, so their analysis stops too.",
+		],
 	]}
 />
 

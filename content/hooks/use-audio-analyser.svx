@@ -78,4 +78,4 @@ A media element can only be connected to Web Audio once. The hook remembers the 
 	]}
 />
 
-Frames are reused between updates to avoid allocating. Copy a frame if you need to keep it.
+Frames are reused between updates to avoid allocating. Copy the values, including each channel's levels, if you need to keep them.

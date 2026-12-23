@@ -148,7 +148,11 @@ export const createWaveLine = ({
 		for (let point = 0; point < state.count; point += 1) {
 			const position = point / (state.count - 1);
 			let height = 0;
-			for (const [index, partial] of WAVE_PARTIALS.entries()) {
+			for (let index = 0; index < WAVE_PARTIALS.length; index += 1) {
+				const partial = WAVE_PARTIALS[index];
+				if (!partial) {
+					continue;
+				}
 				height +=
 					partial.weight *
 					(bands.levels[index] ?? 0) *
@@ -193,7 +197,11 @@ export const createWaveLine = ({
 		state.count = clamp(Math.round(count), 2, WAVE_LINE_MAX_POINTS);
 		if (!reducedMotion) {
 			const seconds = clamp(elapsedMs / MS_PER_SECOND, 0, MAX_STEP_SECONDS);
-			for (const [index, partial] of WAVE_PARTIALS.entries()) {
+			for (let index = 0; index < WAVE_PARTIALS.length; index += 1) {
+				const partial = WAVE_PARTIALS[index];
+				if (!partial) {
+					continue;
+				}
 				phases[index] = ((phases[index] ?? 0) + partial.drift * seconds) % TWO_PI;
 			}
 		}

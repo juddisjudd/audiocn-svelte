@@ -2,11 +2,15 @@
 	import type { HTMLAttributes } from "svelte/elements";
 
 	import { clamp } from "#lib/audio/decibels.js";
-	import { subscribeFrame } from "#lib/audio/frame-loop.js";
+	import { createFrameTask } from "#lib/audio/frame-loop.js";
 	import type { FrameSource, VisualFrame } from "#lib/audio/types.js";
 	import { createWaveLine } from "#lib/audio/wave-line.js";
 	import type { WaveLine, WaveLineMode } from "#lib/audio/wave-line.js";
 	import { cn, type WithElementRef } from "#lib/utils.js";
+
+	const noop = () => {
+		// Nothing to wake before the painter starts.
+	};
 
 	const DEFAULT_LINE_WIDTH = 2;
 	const REDUCED_MOTION_INTERVAL_MS = 250;
@@ -40,6 +44,8 @@
 		lineWidth?: number;
 		/** Fade the left and right ends. Default true. */
 		fadeEdges?: boolean;
+		/** Stop reading `source` while the waveform is offscreen, so its analysis stops too. Default true. */
+		pauseWhenHidden?: boolean;
 	};
 
 	interface Size {
@@ -103,6 +109,7 @@
 		sensitivity = 1,
 		lineWidth = DEFAULT_LINE_WIDTH,
 		fadeEdges = true,
+		pauseWhenHidden = true,
 		class: className,
 		...restProps
 	}: SmoothWaveformProps = $props();
@@ -110,7 +117,15 @@
 	const reducedMotion = useReducedMotion();
 	// Its own reference, since a prop update from the parent can reset `ref`.
 	let root = $state<HTMLDivElement | null>(null);
-	const visible = useVisibility(() => root);
+	let wake: () => void = noop;
+	const visible = useVisibility(
+		() => root,
+		(isVisible) => {
+			if (isVisible) {
+				wake();
+			}
+		}
+	);
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let latest: VisualFrame | null = null;
 
@@ -129,7 +144,11 @@
 		latest = null;
 	}
 
-	useFrameSource(() => frameSource, paint);
+	useFrameSource(
+		() => frameSource,
+		paint,
+		() => ({ pauseWhenHidden, target: root })
+	);
 
 	$effect(() => {
 		const element = root;
@@ -193,9 +212,17 @@
 			}
 		};
 
-		const unsubscribe = subscribeFrame(tick);
+		const task = createFrameTask((nowMs) => {
+			if (!visible.current) {
+				return false;
+			}
+			tick(nowMs);
+			return true;
+		});
+		wake = task.wake;
 		return () => {
-			unsubscribe();
+			wake = noop;
+			task.stop();
 			observer.disconnect();
 			delete element.dataset.active;
 		};

@@ -2,7 +2,7 @@
 	import type { HTMLCanvasAttributes } from "svelte/elements";
 
 	import { clamp } from "#lib/audio/decibels.js";
-	import { subscribeFrame } from "#lib/audio/frame-loop.js";
+	import { createFrameTask } from "#lib/audio/frame-loop.js";
 	import type { Taper } from "#lib/audio/types.js";
 	import { cn, type WithElementRef } from "#lib/utils.js";
 
@@ -11,6 +11,10 @@
 		useSpectrum,
 		type SpectrumVariant,
 	} from "./spectrum-context.svelte.js";
+
+	const noop = () => {
+		// Nothing to wake before the painter starts.
+	};
 
 	const COLOR_REFRESH_FRAMES = 30;
 	const PEAK_RELEASE_PER_FRAME = 0.985;
@@ -160,7 +164,15 @@
 	const reducedMotion = useReducedMotion();
 	// Its own reference, since a prop update from the parent can reset `ref`.
 	let canvas = $state<HTMLCanvasElement | null>(null);
-	const visible = useVisibility(() => canvas);
+	let wake: () => void = noop;
+	const visible = useVisibility(
+		() => canvas,
+		(isVisible) => {
+			if (isVisible) {
+				wake();
+			}
+		}
+	);
 
 	$effect(() => {
 		const element = canvas;
@@ -260,9 +272,17 @@
 			}
 		};
 
-		const unsubscribe = subscribeFrame(draw);
+		const task = createFrameTask((nowMs) => {
+			if (!visible.current) {
+				return false;
+			}
+			draw(nowMs);
+			return true;
+		});
+		wake = task.wake;
 		return () => {
-			unsubscribe();
+			wake = noop;
+			task.stop();
 			observer.disconnect();
 		};
 	});

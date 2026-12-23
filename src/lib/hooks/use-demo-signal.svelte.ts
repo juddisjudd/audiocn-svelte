@@ -2,10 +2,10 @@
 import { untrack } from "svelte";
 import { extract, type MaybeGetter } from "runed";
 
-import { clamp, dbToGain, dbToLevel, gainToDb } from "#lib/audio/decibels.js";
+import { SILENCE_DB, clamp, dbToGain, dbToLevel, gainToDb } from "#lib/audio/decibels.js";
 import { subscribeFrame } from "#lib/audio/frame-loop.js";
 import { appendHistory } from "#lib/audio/history.js";
-import type { FrameSource, MeterFrame, VisualFrame } from "#lib/audio/types.js";
+import type { ChannelLevel, FrameSource, MeterFrame, VisualFrame } from "#lib/audio/types.js";
 
 export type DemoSignalKind = "speech" | "music" | "tone" | "noise" | "silence";
 
@@ -233,17 +233,33 @@ export const createDemoSignal = (initialOptions: DemoSignalOptions = {}): DemoSi
 		const amplitude = inputAmplitude * gain;
 		const crestGain = dbToGain(-CREST_DB[activeKind]);
 
-		meterFrame.channels.length = channels;
+		const levels: ChannelLevel[] = meterFrame.channels;
+		while (levels.length < channels) {
+			levels.push({ peakDb: SILENCE_DB, rmsDb: SILENCE_DB });
+		}
+		levels.length = channels;
+
 		let loudest = 0;
 		for (let channel = 0; channel < channels; channel += 1) {
 			const wobble =
 				channel === 0 ? 1 : 1 + 0.3 * (smoothNoise(seed + 17 * channel, seconds * 3) - 0.5);
 			const channelAmplitude = Math.min(1, inputAmplitude * wobble) * gain;
 			loudest = Math.max(loudest, channelAmplitude);
-			meterFrame.channels[channel] = {
-				peakDb: gainToDb(channelAmplitude),
-				rmsDb: gainToDb(channelAmplitude * crestGain),
-			};
+			const levelEntry = levels[channel];
+			if (levelEntry) {
+				levelEntry.peakDb = gainToDb(channelAmplitude);
+				levelEntry.rmsDb = gainToDb(channelAmplitude * crestGain);
+			}
+		}
+
+		if (meterSubscribers.size > 0) {
+			for (const subscriber of meterSubscribers) {
+				subscriber(meterFrame);
+			}
+		}
+
+		if (visualSubscribers.size === 0) {
+			return;
 		}
 
 		const level = dbToLevel(gainToDb(loudest));
@@ -263,9 +279,6 @@ export const createDemoSignal = (initialOptions: DemoSignalOptions = {}): DemoSi
 
 		visualFrame.peakDb = gainToDb(loudest);
 
-		for (const subscriber of meterSubscribers) {
-			subscriber(meterFrame);
-		}
 		for (const subscriber of visualSubscribers) {
 			subscriber(visualFrame);
 		}

@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	import type { DbReadoutProps } from "#lib/components/ui/db-readout/index.js";
 
-	export type LevelMeterValueProps = Omit<DbReadoutProps, "source" | "value">;
+	/** The meter feeds the readout and decides when it pauses. */
+	export type LevelMeterValueProps = Omit<DbReadoutProps, "pauseWhenHidden" | "source" | "value">;
 </script>
 
 <script lang="ts">
@@ -29,6 +30,7 @@
 	bind:ref
 	class={cn("text-xs text-muted-foreground", className)}
 	floorDb={context.minDb}
+	pauseWhenHidden={false}
 	source={context.declared ? null : context.frames}
 	{value}
 	{measure}

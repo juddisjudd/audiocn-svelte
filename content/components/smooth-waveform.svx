@@ -75,6 +75,12 @@ The root has `role="img"` and the label "Audio waveform". Pass `aria-label` to d
 		["sensitivity", "number", "1", "Visual gain."],
 		["lineWidth", "number", "2", "Pixels."],
 		["fadeEdges", "boolean", "true", "Fade the left and right ends."],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the waveform is offscreen, so its analysis stops too.",
+		],
 	]}
 />
 

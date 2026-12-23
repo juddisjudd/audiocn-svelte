@@ -35,7 +35,7 @@ For a rotary pan, use a [Knob](/docs/components/knob) with `min={-1}`, `max={1}`
 
 ## Accessibility
 
-The thumb is a slider named "Pan", with `aria-valuetext` such as "30% left" or "Center". The knob example uses `describePan` for the same text on its dial, while `formatPan` keeps the visible value short. Both support arrow keys, Page Up, Page Down, Home and End.
+The thumb is a slider named "Pan". Pass `aria-label` to name it after its channel. It has `aria-valuetext` such as "30% left" or "Center". The knob example uses `describePan` for the same text on its dial, while `formatPan` keeps the visible value short. Both support arrow keys, Page Up, Page Down, Home and End.
 
 ## API reference
 

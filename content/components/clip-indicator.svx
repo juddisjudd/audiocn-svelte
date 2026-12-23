@@ -35,6 +35,14 @@ Set `holdMs` to `Infinity` to keep the light on until someone resets it. Bind th
 
 <ComponentPreview name="clip-indicator-latching" />
 
+### Offscreen
+
+With a `source`, the indicator stops reading it while it is out of view, so it misses clips there. Pass `pauseWhenHidden={false}` to keep detecting and counting them.
+
+```svelte
+<ClipIndicator pauseWhenHidden={false} showCount source={analyser.meter} />
+```
+
 ### Controlled
 
 Pass `clipping` when another part of your app decides whether the signal clipped.
@@ -78,6 +86,12 @@ Children replace the default dot, so the light can be a word, an icon or anythin
 			"Snippet<[{ props, clipping, count }]>",
 			"<button>",
 			"Renders your own element. Spread props on it.",
+		],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the light is offscreen. Set it to false to keep detecting and counting clips out of view.",
 		],
 	]}
 />

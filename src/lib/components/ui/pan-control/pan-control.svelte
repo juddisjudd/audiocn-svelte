@@ -76,6 +76,7 @@
 		size: sizeProp,
 		disabled: disabledProp,
 		class: className,
+		"aria-label": ariaLabel = "Pan",
 		onpointerdown,
 		...restProps
 	}: PanControlProps = $props();
@@ -239,7 +240,7 @@
 			></div>
 			<SliderPrimitive.Thumb
 				index={0}
-				aria-label="Pan"
+				aria-label={ariaLabel}
 				aria-valuetext={describePan(value)}
 				data-slot="pan-control-thumb"
 				class="block size-(--pan-thumb-size) shrink-0 rounded-full bg-background shadow-sm ring-1 ring-foreground/15 outline-hidden transition-[box-shadow] hover:ring-4 hover:ring-ring/30 focus-visible:ring-4 focus-visible:ring-ring/40 data-dragging:ring-4 data-dragging:ring-ring/30"

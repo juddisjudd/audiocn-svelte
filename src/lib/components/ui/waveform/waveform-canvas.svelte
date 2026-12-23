@@ -2,10 +2,14 @@
 	import type { HTMLCanvasAttributes } from "svelte/elements";
 
 	import { resampleLevels } from "#lib/audio/bands.js";
-	import { subscribeFrame } from "#lib/audio/frame-loop.js";
+	import { createFrameTask } from "#lib/audio/frame-loop.js";
 	import { cn, type WithElementRef } from "#lib/utils.js";
 
 	import { useWaveform } from "./waveform-context.svelte.js";
+
+	const noop = () => {
+		// Nothing to wake before the painter starts.
+	};
 
 	const COLOR_REFRESH_FRAMES = 30;
 
@@ -37,7 +41,15 @@
 	const waveform = useWaveform("WaveformCanvas");
 	// Its own reference, since a prop update from the parent can reset `ref`.
 	let canvas = $state<HTMLCanvasElement | null>(null);
-	const visible = useVisibility(() => canvas);
+	let wake: () => void = noop;
+	const visible = useVisibility(
+		() => canvas,
+		(isVisible) => {
+			if (isVisible) {
+				wake();
+			}
+		}
+	);
 
 	$effect(() => {
 		const element = canvas;
@@ -138,9 +150,17 @@
 			drawPass(colors.played, current * size.width);
 		};
 
-		const unsubscribe = subscribeFrame(draw);
+		const task = createFrameTask(() => {
+			if (!visible.current) {
+				return false;
+			}
+			draw();
+			return true;
+		});
+		wake = task.wake;
 		return () => {
-			unsubscribe();
+			wake = noop;
+			task.stop();
 			observer.disconnect();
 		};
 	});

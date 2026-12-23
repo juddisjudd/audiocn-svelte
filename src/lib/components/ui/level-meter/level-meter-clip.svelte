@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	import type { ClipIndicatorProps } from "#lib/components/ui/clip-indicator/index.js";
 
-	export type LevelMeterClipProps = Omit<ClipIndicatorProps, "source">;
+	/** To keep counting clips offscreen, set `pauseWhenHidden={false}` on the meter. */
+	export type LevelMeterClipProps = Omit<ClipIndicatorProps, "pauseWhenHidden" | "source">;
 </script>
 
 <script lang="ts">
@@ -22,4 +23,10 @@
 	}
 </script>
 
-<ClipIndicator bind:this={indicator} bind:ref source={context.frames} {...restProps} />
+<ClipIndicator
+	bind:this={indicator}
+	bind:ref
+	pauseWhenHidden={false}
+	source={context.frames}
+	{...restProps}
+/>

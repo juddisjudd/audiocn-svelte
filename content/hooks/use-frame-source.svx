@@ -58,7 +58,25 @@ The callback runs outside Svelte's reactivity, so it can update the DOM on every
 			"Called for every frame. It sees current props, so it never causes a resubscribe.",
 		],
 		["options.enabled", "boolean", "true", "Pause the subscription without unmounting."],
+		[
+			"options.target",
+			"Element | null",
+			null,
+			"The element showing the frames. The subscription pauses while it is offscreen.",
+		],
+		[
+			"options.pauseWhenHidden",
+			"boolean",
+			"true",
+			"Follow the target's visibility. Set it to false to see every frame.",
+		],
+		[
+			"options.onActiveChange",
+			"(active: boolean) => void",
+			null,
+			"Called when the subscription starts, and when it pauses or ends.",
+		],
 	]}
 />
 
-`options` can be an object or a getter, such as `() => ({ enabled })`.
+`options` can be an object or a getter, such as `() => ({ enabled })`. Pass `target` through a getter, since the element does not exist during setup.

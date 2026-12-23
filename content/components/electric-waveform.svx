@@ -90,6 +90,12 @@ The flicker changes brightness by at most 12% and each jagged shape holds for at
 		["sensitivity", "number", "1", "Visual gain."],
 		["lineWidth", "number", "3", "Pixels."],
 		["fadeEdges", "boolean", "true", "Fade the left and right ends."],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the waveform is offscreen, so its analysis stops too.",
+		],
 	]}
 />
 

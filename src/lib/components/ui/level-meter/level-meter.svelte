@@ -70,6 +70,8 @@
 		/** Segments for the `segmented` variant. Default 24. */
 		segments?: number;
 		size?: LevelMeterSize;
+		/** Stop reading `source` while the meter is offscreen. Default true. Set false to keep the clip light counting. */
+		pauseWhenHidden?: boolean;
 	};
 </script>
 
@@ -123,6 +125,7 @@
 		variant = "solid",
 		segments = DEFAULT_SEGMENTS,
 		size: sizeProp,
+		pauseWhenHidden = true,
 		class: className,
 		style,
 		children,
@@ -171,7 +174,11 @@
 		}
 	};
 
-	useFrameSource(() => source, acceptAndCount);
+	useFrameSource(
+		() => source,
+		acceptAndCount,
+		() => ({ pauseWhenHidden, target: ref })
+	);
 
 	const declarativeKey = $derived(serializeLevels(channels, peakDb, rmsDb));
 	const channelCount = $derived.by(() => {

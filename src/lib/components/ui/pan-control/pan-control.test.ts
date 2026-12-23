@@ -23,6 +23,13 @@ describe("PanControl", () => {
 		);
 	});
 
+	it("names its slider after the caller's label", () => {
+		render(PanControl, { "aria-label": "Kick pan" });
+		render(PanControl, { "aria-label": "Snare pan" });
+		expect(screen.getByRole("slider", { name: "Kick pan" })).toBeVisible();
+		expect(screen.getByRole("slider", { name: "Snare pan" })).toBeVisible();
+	});
+
 	it("steps with the keyboard and returns to centre on double-click", async () => {
 		const onValueChange = vi.fn();
 		const onValueCommit = vi.fn();

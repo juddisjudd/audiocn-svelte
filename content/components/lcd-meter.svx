@@ -178,6 +178,12 @@ Takes [`LevelMeter`](/docs/components/level-meter#api-reference)'s data and scal
 			"How the meter moves.",
 		],
 		["taper", '"linear" | "audio" | Taper', '"audio"', "Scale law."],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the meter is offscreen. Set it to false to keep the CLIP flag counting out of view.",
+		],
 	]}
 />
 

@@ -27,6 +27,8 @@
 		peakHold?: boolean;
 		/** Draw grid lines. Default true. */
 		grid?: boolean;
+		/** Stop reading `source` while the spectrum is offscreen, so its analysis stops too. Default true. */
+		pauseWhenHidden?: boolean;
 	};
 </script>
 
@@ -48,11 +50,14 @@
 		scale = "log",
 		peakHold = false,
 		grid = true,
+		pauseWhenHidden = true,
 		class: className,
 		children,
 		...restProps
 	}: SpectrumProps = $props();
 
+	// Its own reference, since a prop update from the parent can reset `ref`.
+	let root = $state<HTMLDivElement | null>(null);
 	const latest: SpectrumLatestFrame = { frame: null, version: 0 };
 	const frameSource = $derived(source);
 
@@ -61,7 +66,8 @@
 		(frame) => {
 			latest.frame = frame;
 			latest.version += 1;
-		}
+		},
+		() => ({ pauseWhenHidden, target: root })
 	);
 
 	const frequencyTaper = $derived(
@@ -99,6 +105,9 @@
 
 <div
 	bind:this={ref}
+	{@attach (node) => {
+		root = node;
+	}}
 	aria-label="Frequency spectrum"
 	class={cn(
 		"grid h-40 w-full grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-1 [--spectrum-grid:var(--border)] [--spectrum-peak:var(--foreground)] [--spectrum:var(--primary)]",

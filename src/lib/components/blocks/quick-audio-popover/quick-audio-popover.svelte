@@ -41,7 +41,7 @@
 	const microphone = useMicrophone(() => ({ deviceId }));
 	const analyser = useAudioAnalyser(
 		() => microphone.stream,
-		() => ({ enabled: !muted })
+		() => ({ enabled: !muted, fftSize: 1024 })
 	);
 	const system = useSystemAudio();
 	const micActive = $derived(microphone.status === "active");

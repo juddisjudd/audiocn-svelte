@@ -3,11 +3,11 @@ import { extract, type MaybeGetter } from "runed";
 
 import { useAudioContext } from "#lib/hooks/use-audio-context.svelte.js";
 import { bandsFromSpectrum, logBandEdges } from "#lib/audio/bands.js";
-import { dbToLevel, peakDb, rmsDb } from "#lib/audio/decibels.js";
+import { SILENCE_DB, dbToLevel, measureChannelLevel, peakDb } from "#lib/audio/decibels.js";
 import { subscribeFrame } from "#lib/audio/frame-loop.js";
 import { createFrameRelay } from "#lib/audio/frame-source.js";
 import { appendHistory } from "#lib/audio/history.js";
-import type { FrameSource, MeterFrame, VisualFrame } from "#lib/audio/types.js";
+import type { ChannelLevel, FrameSource, MeterFrame, VisualFrame } from "#lib/audio/types.js";
 
 export type AnalyserInput = MediaStream | HTMLMediaElement | AudioNode | null;
 
@@ -100,6 +100,7 @@ export const disconnectFrom = (node: AudioNode, destination: AudioNode) => {
 /**
  * Taps an audio node with analysers and exposes meter and visual frame
  * sources. Analysis runs only while something is subscribed.
+ * Frames and their channel levels are reused, so copy the values you keep.
  */
 export const createAnalyserTap = (
 	context: BaseAudioContext,
@@ -123,8 +124,30 @@ export const createAnalyserTap = (
 		return analyser;
 	};
 
-	const mix = createAnalyser();
-	node.connect(mix);
+	let mix: AnalyserNode | null = null;
+	let mixConnected = false;
+	let spectrum: Float32Array<ArrayBuffer> | null = null;
+	let edges: Float32Array | null = null;
+
+	const ensureMix = (): AnalyserNode => {
+		if (!mix) {
+			mix = createAnalyser();
+			spectrum = new Float32Array(mix.frequencyBinCount);
+			edges = logBandEdges(bands, minHz, Math.min(maxHz, context.sampleRate / 2));
+		}
+		return mix;
+	};
+
+	const setMixConnected = (connected: boolean) => {
+		if (connected && !mixConnected) {
+			node.connect(ensureMix());
+			mixConnected = true;
+		} else if (!connected && mixConnected && mix) {
+			disconnectFrom(node, mix);
+			mixConnected = false;
+		}
+	};
+
 	const analysers: AnalyserNode[] = [];
 	let splitter: ChannelSplitterNode | null = null;
 	if (channels === "stereo") {
@@ -136,20 +159,24 @@ export const createAnalyserTap = (
 			analysers.push(analyser);
 		}
 	} else {
-		analysers.push(mix);
+		const monoAnalyser = ensureMix();
+		setMixConnected(true);
+		analysers.push(monoAnalyser);
 	}
 
 	const timeDomain = new Float32Array(fftSize);
 	const mixTimeDomain = new Float32Array(fftSize);
-	const spectrum = new Float32Array(mix.frequencyBinCount);
-	const edges = logBandEdges(bands, minHz, Math.min(maxHz, context.sampleRate / 2));
-	const meterFrame: MeterFrame = { channels: [] };
+	const levels: ChannelLevel[] = analysers.map(() => ({
+		peakDb: SILENCE_DB,
+		rmsDb: SILENCE_DB,
+	}));
+	const meterFrame: MeterFrame = { channels: levels };
 	const visualFrame: VisualFrame = {
 		bands: new Float32Array(bands),
 		history: new Float32Array(historySize),
 		historyLength: 0,
 		historyStart: 0,
-		peakDb: Number.NEGATIVE_INFINITY,
+		peakDb: SILENCE_DB,
 		timeDomain: mixTimeDomain,
 	};
 	const meterSubscribers = new Set<(frame: MeterFrame) => void>();
@@ -165,13 +192,13 @@ export const createAnalyserTap = (
 		lastFrameMs = nowMs;
 
 		if (meterSubscribers.size > 0) {
-			meterFrame.channels.length = analysers.length;
-			for (const [index, analyser] of analysers.entries()) {
-				analyser.getFloatTimeDomainData(timeDomain);
-				meterFrame.channels[index] = {
-					peakDb: peakDb(timeDomain),
-					rmsDb: rmsDb(timeDomain),
-				};
+			for (let index = 0; index < analysers.length; index += 1) {
+				const analyser = analysers[index];
+				const level = levels[index];
+				if (analyser && level) {
+					analyser.getFloatTimeDomainData(timeDomain);
+					measureChannelLevel(timeDomain, level);
+				}
 			}
 			for (const subscriber of meterSubscribers) {
 				subscriber(meterFrame);
@@ -181,9 +208,12 @@ export const createAnalyserTap = (
 		if (visualSubscribers.size === 0) {
 			return;
 		}
-		mix.getFloatTimeDomainData(mixTimeDomain);
-		mix.getFloatFrequencyData(spectrum);
-		bandsFromSpectrum(spectrum, context.sampleRate, edges, visualFrame.bands);
+		const visualAnalyser = ensureMix();
+		visualAnalyser.getFloatTimeDomainData(mixTimeDomain);
+		if (spectrum && edges) {
+			visualAnalyser.getFloatFrequencyData(spectrum);
+			bandsFromSpectrum(spectrum, context.sampleRate, edges, visualFrame.bands);
+		}
 		visualFrame.peakDb = peakDb(mixTimeDomain);
 		appendHistory(visualFrame, dbToLevel(visualFrame.peakDb), nowMs, historyIntervalMs);
 		for (const subscriber of visualSubscribers) {
@@ -192,6 +222,10 @@ export const createAnalyserTap = (
 	};
 
 	const updateLoop = () => {
+		// Stays connected until dispose, so its buffer is warm for the next visual subscriber.
+		if (channels === "stereo" && !disposed && visualSubscribers.size > 0) {
+			setMixConnected(true);
+		}
 		const active = !disposed && meterSubscribers.size + visualSubscribers.size > 0;
 		if (active && !stopLoop) {
 			stopLoop = subscribeFrame(tick, "update");
@@ -215,7 +249,7 @@ export const createAnalyserTap = (
 	const dispose = () => {
 		disposed = true;
 		updateLoop();
-		disconnectFrom(node, mix);
+		setMixConnected(false);
 		if (splitter) {
 			disconnectFrom(node, splitter);
 			splitter.disconnect();

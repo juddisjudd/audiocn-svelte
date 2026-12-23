@@ -42,13 +42,19 @@
 		barWidth?: number;
 		/** Gap between bars in pixels. Default 4. */
 		barGap?: number;
+		/** Stop reading `source` while the visualizer is offscreen, so its analysis stops too. Default true. */
+		pauseWhenHidden?: boolean;
+	};
+
+	const noop = () => {
+		// Nothing to wake before the painter starts.
 	};
 </script>
 
 <script lang="ts">
 	import { createBarLevels } from "#lib/audio/bar-levels.js";
 	import { clamp } from "#lib/audio/decibels.js";
-	import { subscribeFrame } from "#lib/audio/frame-loop.js";
+	import { createFrameTask } from "#lib/audio/frame-loop.js";
 	import {
 		ELECTRIC_CANVAS_CLASS,
 		ELECTRIC_GLOW_CLASS,
@@ -94,6 +100,7 @@
 		sparks = true,
 		barWidth = DEFAULT_BAR_WIDTH,
 		barGap = DEFAULT_BAR_GAP,
+		pauseWhenHidden = true,
 		...restProps
 	}: ElectricBarVisualizerProps = $props();
 
@@ -102,7 +109,15 @@
 	const reducedMotion = useReducedMotion();
 	// Its own reference, since a prop update from the parent can reset `ref`.
 	let root = $state<HTMLDivElement | null>(null);
-	const visible = useVisibility(() => root);
+	let wake: () => void = noop;
+	const visible = useVisibility(
+		() => root,
+		(isVisible) => {
+			if (isVisible) {
+				wake();
+			}
+		}
+	);
 	let glow = $state<HTMLCanvasElement | null>(null);
 	let main = $state<HTMLCanvasElement | null>(null);
 	let input: ArrayLike<number> | null = null;
@@ -130,7 +145,8 @@
 		() => source,
 		(frame) => {
 			input = frame.bands;
-		}
+		},
+		() => ({ pauseWhenHidden, target: root })
 	);
 
 	// Clear only when levels go from set to unset, so the bars fall instead of
@@ -233,9 +249,17 @@
 			paintMain(mainContext, paintInput);
 		};
 
-		const unsubscribe = subscribeFrame(tick);
+		const task = createFrameTask((nowMs) => {
+			if (!visible.current) {
+				return false;
+			}
+			tick(nowMs);
+			return true;
+		});
+		wake = task.wake;
 		return () => {
-			unsubscribe();
+			wake = noop;
+			task.stop();
 			observer.disconnect();
 			delete element.dataset.active;
 		};

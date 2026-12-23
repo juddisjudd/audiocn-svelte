@@ -120,6 +120,23 @@ A meter accepts levels three ways. See [Feeding data](/docs/concepts/feeding-dat
 <LevelMeter bind:this={meter} />
 ```
 
+### Offscreen meters
+
+A meter with a `source` stops reading it while it is scrolled out of view or hidden, and picks up again when it comes back. An analyser tap with no other readers stops analysing too, so a page full of meters only pays for the ones on screen. The clip light misses clips while the meter is away. To keep it counting, pass `pauseWhenHidden={false}`:
+
+```svelte
+<LevelMeter pauseWhenHidden={false} source={analyser.meter}>
+	<LevelMeterChannels>
+		<LevelMeterChannel>
+			<LevelMeterTrack>
+				<LevelMeterBar />
+			</LevelMeterTrack>
+		</LevelMeterChannel>
+	</LevelMeterChannels>
+	<LevelMeterClip showCount />
+</LevelMeter>
+```
+
 ## Theming
 
 | Token or variable                              | Where              | Default                               |
@@ -189,6 +206,12 @@ A meter accepts levels three ways. See [Feeding data](/docs/concepts/feeding-dat
 		],
 		["segments", "number", "24", "Segments for the segmented variant."],
 		["size", '"sm" | "default" | "lg"', '"default"', "Track thickness."],
+		[
+			"pauseWhenHidden",
+			"boolean",
+			"true",
+			"Stop reading the source while the meter is offscreen, so its analysis stops too. Set it to false to keep the clip light counting out of view.",
+		],
 	]}
 />
 
@@ -218,4 +241,4 @@ Bind the component with `bind:this` to call them. Their type is `LevelMeterActio
 
 ### LevelMeterScale, LevelMeterValue, LevelMeterClip
 
-These wrap [`DbScale`](/docs/components/db-scale), [`DbReadout`](/docs/components/db-readout) and [`ClipIndicator`](/docs/components/clip-indicator), and take their props. The range, orientation and data come from the meter. `LevelMeterClip` exports the same `report` and `reset` functions as `ClipIndicator`.
+These wrap [`DbScale`](/docs/components/db-scale), [`DbReadout`](/docs/components/db-readout) and [`ClipIndicator`](/docs/components/clip-indicator), and take their props. The range, orientation and data come from the meter, and so does pausing offscreen: set `pauseWhenHidden` on the `LevelMeter`, not on these parts. `LevelMeterClip` exports the same `report` and `reset` functions as `ClipIndicator`.

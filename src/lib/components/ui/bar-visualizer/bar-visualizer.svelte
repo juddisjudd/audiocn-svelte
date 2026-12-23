@@ -34,6 +34,8 @@
 		/** Runs a sweep animation, for connecting or thinking states. Default false. */
 		loading?: boolean;
 		orientation?: Orientation;
+		/** Stop reading `source` while the visualizer is offscreen, so its analysis stops too. Default true. */
+		pauseWhenHidden?: boolean;
 	};
 
 	const ALIGN_CLASS = {
@@ -110,6 +112,7 @@
 		idle = "static",
 		loading = false,
 		orientation: orientationProp,
+		pauseWhenHidden = true,
 		class: className,
 		...restProps
 	}: BarVisualizerProps = $props();
@@ -153,7 +156,8 @@
 		(frame) => {
 			input = frame.bands;
 			wake();
-		}
+		},
+		() => ({ pauseWhenHidden, target: root })
 	);
 
 	// Clear only when levels go from set to unset, so the bars fall instead of

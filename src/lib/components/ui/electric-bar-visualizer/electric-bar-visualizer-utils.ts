@@ -349,8 +349,8 @@ export const createElectricScene = ({
 	};
 
 	const step = (nowMs: number, levels: Float32Array, layout: ElectricLayout) => {
-		const seconds =
-			lastMs === 0 ? FRAME_SECONDS : clamp((nowMs - lastMs) / MS_PER_SECOND, 0, MAX_STEP_SECONDS);
+		const elapsedSeconds = lastMs === 0 ? FRAME_SECONDS : (nowMs - lastMs) / MS_PER_SECOND;
+		const seconds = clamp(elapsedSeconds, 0, MAX_STEP_SECONDS);
 		lastMs = nowMs;
 		if (reducedMotion) {
 			return;
@@ -368,7 +368,7 @@ export const createElectricScene = ({
 			if (primed) {
 				emitSparks(nowMs, levels, layout);
 			}
-			moveSparks(pool, seconds, SPARK_GRAVITY);
+			moveSparks(pool, seconds, SPARK_GRAVITY, Math.max(0, elapsedSeconds));
 		}
 		previous.set(levels);
 		primed = true;
